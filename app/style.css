@@ -385,3 +385,42 @@ p {
     height: 70px;
   }
 }
+
+/* Keep the starter cues and toolbar readable in the minimum desktop window. */
+header strong { flex: 0 0 auto; gap: 8px; }
+.brand-icon { display: block; flex: none; }
+#name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+header button { flex: none; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #23755d;
+  outline-offset: 2px;
+}
+header button:focus-visible { outline-color: #ffc583; }
+.quickstart {
+  background: #eaf4ee;
+  border: 1px solid #c6dfd2;
+  border-left: 3px solid #26765f;
+  border-radius: 10px;
+  padding: 11px 12px;
+  margin-bottom: 14px;
+}
+.start-kicker {
+  color: #286151;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.quickstart p, .quickstart ol {
+  margin: 5px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.quickstart ol { padding-left: 19px; }
+.designer-tip { margin-bottom: 8px; }
+
+.concept-tabs { display:flex; flex-wrap:wrap; gap:.5rem; }
+dialog .concept-tabs button:not(#close) { width:auto; }
+.concept-tabs [aria-pressed="true"] { border-color:#26785e; color:#124d3a; background:#e2f5ec; }
+.concept-prompt { display:block; box-sizing:border-box; width:100%; min-height:8rem; height:clamp(8rem, 31vh, 18rem); resize:vertical; margin:.65rem 0; line-height:1.45; }

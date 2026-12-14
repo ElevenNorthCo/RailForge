@@ -1,12 +1,15 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RailForge • Eleven North</title>
 <link rel=stylesheet href="style.css">
-<header><strong><svg viewBox="0 0 32 32" width="30" fill="none" stroke="#ffb55c" stroke-width="3"><path d="M4 29L13 3M28 29L19 3M5 23H27M8 15H24M10 8H22"/></svg>RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
+<header><strong><img class="brand-icon" src="__RAILFORGE_ICON__" width="37" height="37" alt="">RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
 <main><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
-<div class=label>Train reference</div><button id=upload><span class=plus>＋</span>Add train photos</button><div id=images></div>
+<div class="quickstart" aria-labelledby="start-heading"><div class="start-kicker">Your first project</div><b id="start-heading">Build something trackside</b><p>Start with a sample below the 3D view. No sign-in needed to edit it.</p><ol><li>Set your engine length for scale.</li><li>Click scenery to move or resize it.</li><li>Export parts for your slicer.</li></ol></div>
+<div class=label>Layout reference</div><button id=upload><span class=plus>＋</span>Add photos or concept images</button><small>Use a layout photo or a JPG, PNG, or WebP you saved from ChatGPT. Up to four images.</small><div id=images></div>
 <input id=photos type=file accept="image/jpeg,image/png,image/webp" multiple hidden><input id=project type=file accept=".railforge" hidden>
 <div class=line><label for=len>Model train length</label><span><input id=len type=number min=30 max=600 value=140> mm</span></div>
-<small>Measure the engine from end to end. All parts scale with it.</small></section>
+<small>Measure the engine from end to end. Check clearances before printing.</small></section>
 <section><div class=line><b>Scene designer</b><small id=status></small></div>
+<small class="designer-tip">Connect ChatGPT, describe the piece you want, then choose 3 new ideas. You’ll get editable 3D scenes, not new pictures.</small>
+<button id=conceptHelper type=button>Get ChatGPT prompts</button>
 <button id=login>Continue with ChatGPT</button>
 <div id=thread></div><textarea id=prompt placeholder="Add a weathered mill beside the tracks, with a water tower and pines…" maxlength=1500></textarea>
 <small id=notice>Sending shares attached photos and scene details with OpenAI.</small>
