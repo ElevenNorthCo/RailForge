@@ -419,3 +419,8 @@ header button:focus-visible { outline-color: #ffc583; }
 }
 .quickstart ol { padding-left: 19px; }
 .designer-tip { margin-bottom: 8px; }
+
+.concept-tabs { display:flex; flex-wrap:wrap; gap:.5rem; }
+dialog .concept-tabs button:not(#close) { width:auto; }
+.concept-tabs [aria-pressed="true"] { border-color:#26785e; color:#124d3a; background:#e2f5ec; }
+.concept-prompt { display:block; box-sizing:border-box; width:100%; min-height:8rem; height:clamp(8rem, 31vh, 18rem); resize:vertical; margin:.65rem 0; line-height:1.45; }

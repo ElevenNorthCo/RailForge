@@ -236,6 +236,78 @@ function para(text) {
   el.textContent = text;
   $("content").append(el);
 }
+const conceptTemplates = [
+  {
+    label: "One-design prompt",
+    tip: "Paste into a ChatGPT chat, fill in the measurements, and attach a photo if you have one.",
+    text: `Help me design one piece of scenery for my model railroad.
+
+Piece or area: [e.g., rock cut, depot, or tunnel portal]
+Scale: [e.g., N scale]
+Usable space (W × D × H in mm): [measure it]
+Minimum clearance from track and rolling stock: [measure it]
+Era, location, and style: [optional]
+
+If I attach a photo of my layout, keep the tracks and existing scenery unchanged and show the new piece only in the area I name. If I attach a concept image, use it as inspiration and refine it. If I attach nothing, create visuals from the description. Ask about any critical measurement I left blank; don't estimate it from the picture.
+
+Offer three distinct visual concepts at the same viewpoint and footprint so I can compare them. Generate them if images are available; otherwise give me image prompts. Once I pick one, make a clean reference image and give me a short RailForge brief with the style, colors, measured footprint, height, clearances, and separate printable parts. Avoid thin floating details and don't promise it will print without checking the slicer.`,
+  },
+  {
+    label: "Project instructions",
+    tip: "Create a Project in ChatGPT and paste this into its Project instructions. Use the one-design prompt for each piece.",
+    text: `You are my model-railroad scenery partner. Help me plan one buildable piece at a time for my RailForge layout.
+
+At the start of each design, ask only for missing essentials: scale, subject, usable width/depth/height in millimeters, and required track or rolling-stock clearance. Use my measured dimensions as the source of truth. Never infer exact dimensions from a photo.
+
+If I attach a layout photo, preserve the track, perspective, and existing scenery and identify the area I want to change. If I attach a concept image, help me refine it. If I don't have an image, help me create one from my description. When I ask for visuals, offer three distinct numbered ideas and create the views when image generation is available. Keep the footprint and viewpoint comparable. For the chosen design, make one clean reference image with the piece easy to see. If image generation is unavailable, say so and provide a ready-to-use image prompt instead.
+
+Favor separate, simple solid parts over hair-thin details, unsupported spans, and floating pieces. Describe printability as an estimate, not a guarantee. Finish with a short RailForge brief I can paste into its scene designer: chosen piece, style, colors, measured footprint, height, clearances, and the parts to model. Remind me to save the chosen reference image as JPG, PNG, or WebP and import it manually into RailForge. The concept image is a reference, not an STL.`,
+  },
+];
+action($("conceptHelper"), () => {
+  dialog(
+    "Make concept images in ChatGPT",
+    "Save the image you like, then use Add photos or concept images in RailForge. RailForge uses the image as a reference for editable 3D scenery.",
+  );
+  const tabs = document.createElement("div");
+  tabs.className = "concept-tabs";
+  $("content").append(tabs);
+  const tip = document.createElement("p");
+  const field = document.createElement("textarea");
+  field.readOnly = true;
+  field.className = "concept-prompt";
+  const choices = conceptTemplates.map((template, index) => {
+    const control = document.createElement("button");
+    control.textContent = template.label;
+    action(control, () => select(index));
+    tabs.append(control);
+    return control;
+  });
+  function select(i) {
+    const selectedTemplate = conceptTemplates[i];
+    choices.forEach((button, index) =>
+      button.setAttribute("aria-pressed", String(i === index)),
+    );
+    tip.textContent = selectedTemplate.tip;
+    field.value = selectedTemplate.text;
+    field.setAttribute("aria-label", selectedTemplate.label);
+  }
+  $("content").append(tip, field);
+  const feedback = document.createElement("p");
+  feedback.setAttribute("role", "status");
+  button("content", "Copy text", async () => {
+    try {
+      await navigator.clipboard.writeText(field.value);
+      feedback.textContent = "Copied to clipboard.";
+    } catch {
+      field.focus();
+      field.select();
+      feedback.textContent = "Text selected. Press Ctrl+C or Command+C to copy.";
+    }
+  }).className = "green";
+  $("content").append(feedback);
+  select(0);
+});
 action($("close"), () => modal.close());
 action($("upload"), () => $("photos").click());
 $("photos").onchange = async (e) => {

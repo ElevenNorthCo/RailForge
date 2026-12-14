@@ -14,6 +14,15 @@ try {
   await page.addInitScript(() => {
     window.isTauri = true;
     window.qa = { calls: [], fail: true };
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text) => {
+          if (window.qa.denyCopy) throw Error("Fixture clipboard denied");
+          window.qa.clipboard = text;
+        },
+      },
+    });
     window.__TAURI_INTERNALS__ = {
       invoke: async (cmd, { op, data }) => {
         if (cmd !== "studio") throw Error("Unexpected command " + cmd);
@@ -60,6 +69,23 @@ try {
     };
   });
   await page.goto(new URL("./dist/index.html", import.meta.url).href);
+  await page.getByRole("button", { name: "Get ChatGPT prompts" }).click();
+  const single = await page.getByRole("textbox", { name: "One-design prompt" }).inputValue();
+  assert.match(single, /three distinct visual concepts/);
+  await page.getByRole("button", { name: "Copy text" }).click();
+  assert.equal(await page.evaluate(() => window.qa.clipboard), single);
+  await page.getByRole("button", { name: "Project instructions" }).click();
+  const field = page.getByRole("textbox", { name: "Project instructions" });
+  const instructions = await field.inputValue();
+  assert.match(instructions, /import it manually into RailForge/);
+  await page.getByRole("button", { name: "Copy text" }).click();
+  assert.equal(await page.evaluate(() => window.qa.clipboard), instructions);
+  await page.evaluate(() => { window.qa.denyCopy = true; });
+  await page.getByRole("button", { name: "Copy text" }).click();
+  await page.getByText(/Text selected/).waitFor();
+  assert.equal(await field.evaluate((el) => el.selectionEnd - el.selectionStart), instructions.length);
+  assert.deepEqual(await page.evaluate(() => window.qa.calls), []);
+  await page.getByRole("button", { name: "Close ×" }).click();
   const png = await page.evaluate(() => {
     const c = document.createElement("canvas");
     c.width = 1500;

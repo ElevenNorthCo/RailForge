@@ -53,7 +53,7 @@ The app checks for a single connected solid, not printability. The person printi
 
 ### Use a concept image from ChatGPT
 
-1. In ChatGPT, save your favorite concept image as a PNG, JPG, or WebP. An original layout photo works too.
+1. In RailForge, choose **Get ChatGPT prompts**. Copy **One-design prompt** into a chat, or copy **Project instructions** into a [ChatGPT Project](https://help.openai.com/en/articles/10169521-projects-in-chatgpt) for repeated designs. Paste your measurements and attach a layout photo if you have one. In ChatGPT, save your favorite concept image as a PNG, JPG, or WebP. An original layout photo works too.
 2. In RailForge desktop, choose **Add photos or concept images**, select the file, and confirm that a thumbnail appears. Measure your engine end to end and enter the length in millimeters. Include the available width, height and track clearance in your prompt when they matter; artwork is not a measurement.
 3. Choose **Continue with ChatGPT**, finish sign-in in your browser, then return to RailForge. Enter a description and click **3 new ideas**. Pick a 3D option and edit it. If the request fails, keep your reference and reconnect or retry; the sample editor also works without sign-in.
 4. Use **Save** for the private, editable project. Use **Export parts** for the shareable print ZIP. Extract the ZIP, open one STL in your slicer using millimeters, and compare its dimensions and clearance with the layout before a test print. The ZIP includes rendered previews, not the original reference or chat.
