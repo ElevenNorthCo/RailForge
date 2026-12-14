@@ -1,5 +1,7 @@
 # RailForge
 
+<img src="art/railforge-icon.svg" alt="RailForge app icon" width="120" />
+
 Design and 3D-print scenery for a model railroad. RailForge is a desktop test build for Windows x64 and Intel Macs. Start with a small piece of scenery before printing a full layout.
 
 ## Get the test build
@@ -59,7 +61,7 @@ Use Node.js 24, Rust stable and the [Tauri platform prerequisites](https://v2.ta
 
 - Install dependencies: `npm ci`
 - Build the desktop app: `npm run desktop`
-- Build the offline manual editor: `npm run build`, then open `dist/RailForge.html` in a WebGL2 browser.
+- Build the offline manual editor: `npm run build`, then open `RailForge.html` in a WebGL2 browser.
 - Test the built editor: set `CHROME` to a local Chromium executable and run `npm test`.
 
-The desktop build generates icons before packaging. Test sign-in and printing on real hardware before distributing more widely.
+The desktop build generates platform icons from `art/railforge-icon.svg` before packaging. Test sign-in and printing on real hardware before distributing more widely.
