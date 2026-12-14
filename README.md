@@ -51,6 +51,13 @@ Check the listed installer and open it manually when ready. If you don't have re
 
 The app checks for a single connected solid, not printability. The person printing should review supports, tolerances, wall thickness, overhangs, clearance and bed fit in their slicer. Do a small test print first.
 
+### Use a concept image from ChatGPT
+
+1. In ChatGPT, save your favorite concept image as a PNG, JPG, or WebP. An original layout photo works too.
+2. In RailForge desktop, choose **Add photos or concept images**, select the file, and confirm that a thumbnail appears. Measure your engine end to end and enter the length in millimeters. Include the available width, height and track clearance in your prompt when they matter; artwork is not a measurement.
+3. Choose **Continue with ChatGPT**, finish sign-in in your browser, then return to RailForge. Enter a description and click **3 new ideas**. Pick a 3D option and edit it. If the request fails, keep your reference and reconnect or retry; the sample editor also works without sign-in.
+4. Use **Save** for the private, editable project. Use **Export parts** for the shareable print ZIP. Extract the ZIP, open one STL in your slicer using millimeters, and compare its dimensions and clearance with the layout before a test print. The ZIP includes rendered previews, not the original reference or chat.
+
 ### Photos and sign-in
 
 Editable project files include photos and chat, so keep them private. An AI request sends reduced reference photos, editor state, the prompt and recent conversation to OpenAI. AI usage limits apply. Sessions are held in memory; reconnect when expired. Only registration identifiers persist in app-local `registration.json`. Disconnect clears local access; manage grants in ChatGPT.
@@ -65,3 +72,5 @@ Use Node.js 24, Rust stable and the [Tauri platform prerequisites](https://v2.ta
 - Test the built editor: set `CHROME` to a local Chromium executable and run `npm test`.
 
 The desktop build generates platform icons from `art/railforge-icon.svg` before packaging. Test sign-in and printing on real hardware before distributing more widely.
+
+To check the image-to-STL flow with a simulated desktop bridge and AI response, run `npm run build`, set `CHROME` to an installed Chromium, and run `node workflow-qa.mjs`. This does not test real Windows sign-in or a physical print.
