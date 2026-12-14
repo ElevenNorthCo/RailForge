@@ -424,3 +424,11 @@ header button:focus-visible { outline-color: #ffc583; }
 dialog .concept-tabs button:not(#close) { width:auto; }
 .concept-tabs [aria-pressed="true"] { border-color:#26785e; color:#124d3a; background:#e2f5ec; }
 .concept-prompt { display:block; box-sizing:border-box; width:100%; min-height:8rem; height:clamp(8rem, 31vh, 18rem); resize:vertical; margin:.65rem 0; line-height:1.45; }
+
+.library-actions { flex-wrap:wrap; margin-top:9px; }
+.library-field { display:block; margin:.6rem 0; }
+.library-field input { display:block; box-sizing:border-box; width:100%; margin-top:.25rem; }
+.library-results { display:grid; gap:.5rem; max-height:28vh; overflow:auto; padding:2px 4px; }
+.library-card { display:grid; grid-template-columns:68px minmax(0,1fr); gap:8px; align-items:center; border-bottom:1px solid #d5ddd8; padding:6px 0; overflow-wrap:anywhere; }
+.library-card img { width:68px; max-height:55px; object-fit:cover; border-radius:5px; }
+.library-card button { padding:4px 8px; }

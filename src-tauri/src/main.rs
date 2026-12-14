@@ -192,10 +192,66 @@ fn generate(input: Value) -> Result<String, Error> {
     }
     Err("Incomplete response. Try a simpler change.".into())
 }
+fn sketchfab_search(data: &Value) -> Result<String, Error> {
+    let q = data["query"].as_str().unwrap_or("").trim();
+    let token = data["token"].as_str().unwrap_or("").trim();
+    if q.is_empty() || q.len() > 140 || token.len() > 256 ||
+        !token.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        return Err("Enter a short search and a valid Sketchfab API token.".into());
+    }
+    let client = Client::builder()
+        .timeout(Duration::from_secs(15))
+        .redirect(reqwest::redirect::Policy::none())
+        .build()?;
+    let mut req = client.get("https://api.sketchfab.com/v3/search")
+        .query(&[("type","models"), ("q",q), ("downloadable","true"), ("count","16")]);
+    if !token.is_empty() { req = req.header("Authorization", format!("Token {token}")); }
+    let response = req.send().map_err(|_| "Could not reach Sketchfab.")?;
+    match response.status().as_u16() {
+        401 | 403 => return Err("Sketchfab did not accept that token. Check it or try public search without it.".into()),
+        429 => return Err("Sketchfab is rate limiting searches. Try again later.".into()),
+        n if !(200..300).contains(&n) => return Err(format!("Sketchfab search failed (HTTP {n}).").into()),
+        _ => (),
+    }
+    let mut body = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(response, 1_000_001), &mut body)?;
+    if body.len() > 1_000_000 { return Err("Sketchfab returned too much data.".into()); }
+    let json: Value = serde_json::from_slice(&body)?;
+    let rows = json["results"].as_array().ok_or("Unexpected Sketchfab search response.")?;
+    let safe_text = |v: &Value| v.as_str().unwrap_or("").chars().take(120).collect::<String>();
+    let result: Vec<Value> = rows.iter().filter_map(|row| {
+        let uid = row["uid"].as_str()?;
+        if !valid_model_uid(uid) || row["isDownloadable"].as_bool() == Some(false) { return None; }
+        let thumbnails = row["thumbnails"]["images"].as_array();
+        let thumb = thumbnails.and_then(|items| items.iter().find_map(|i| {
+            let src = i["url"].as_str()?;
+            (src.starts_with("https://media.sketchfab.com/") &&
+                i["width"].as_u64().unwrap_or(0) >= 100 &&
+                i["width"].as_u64().unwrap_or(999) <= 640).then_some(src)
+        }));
+        Some(json!({
+            "uid":uid, "name":safe_text(&row["name"]),
+            "author":safe_text(&row["user"]["displayName"]),
+            "license":safe_text(&row["license"]["label"]),
+            "thumbnail":thumb
+        }))
+    }).take(16).collect();
+    Ok(serde_json::to_string(&result)?)
+}
+fn valid_model_uid(uid: &str) -> bool {
+    uid.len() == 32 && uid.bytes().all(|b| b.is_ascii_hexdigit())
+}
 fn work(app: tauri::AppHandle, op: &str, data: Value) -> Result<String, Error> {
     match op {
         "login" => login(app),
         "generate" => generate(data),
+        "sketchfab_search" => sketchfab_search(&data),
+        "sketchfab_open" => {
+            let uid = data["uid"].as_str().filter(|uid| valid_model_uid(uid))
+                .ok_or("Invalid Sketchfab model ID.")?;
+            open::that(format!("https://sketchfab.com/models/{uid}"))?;
+            Ok(String::new())
+        }
         "logout" => {
             *SESSION.lock().unwrap() = None;
             Ok(String::new())

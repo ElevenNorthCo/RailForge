@@ -1,12 +1,13 @@
 import init from "manifold-3d";
 import wasmBinary from "../node_modules/manifold-3d/manifold.wasm";
 import { shapes } from "./parts";
-let M;
+let M, Mesh;
 export async function stl(p, mm) {
   if (!M) {
     const mod = await init({ wasmBinary });
     mod.setup();
     M = mod.Manifold;
+    Mesh = mod.Mesh;
   }
   const allocated = [],
     keep = (o) => (allocated.push(o), o);
@@ -22,8 +23,16 @@ export async function stl(p, mm) {
         return keep(part.translate([x, y, z]));
       },
     );
-    const solid = keep(M.union(pieces));
-    if (solid.isEmpty() || solid.status() !== "NoError")
+    let solid;
+    if (p.k === "mesh") {
+      const mesh = new Mesh({
+        numProp: 3, vertProperties: Float32Array.from(p.mesh.verts),
+        triVerts: Uint32Array.from(p.mesh.tri),
+      });
+      try { solid = keep(new M(mesh.merge())); }
+      catch { throw Error("This GLB isn't a closed mesh. Repair it or use it as inspiration for a simple design."); }
+    } else solid = keep(M.union(pieces));
+    if (solid.isEmpty() || solid.status() !== "NoError" || solid.volume() <= 0)
       throw Error("Invalid geometry in " + p.k);
     const shells = solid.decompose();
     shells.forEach(keep);

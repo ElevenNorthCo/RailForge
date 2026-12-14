@@ -74,3 +74,9 @@ Use Node.js 24, Rust stable and the [Tauri platform prerequisites](https://v2.ta
 The desktop build generates platform icons from `art/railforge-icon.svg` before packaging. Test sign-in and printing on real hardware before distributing more widely.
 
 To check the image-to-STL flow with a simulated desktop bridge and AI response, run `npm run build`, set `CHROME` to an installed Chromium, and run `node workflow-qa.mjs`. This does not test real Windows sign-in or a physical print.
+
+## Sketchfab and saved layout limits
+
+Use **Layout profile** to save a model scale, maximum part size and optional clearance from the track guide. Save the project file to keep those settings. Scale converts a prototype height to miniature millimeters; the measured model engine still sets the 3D guide scale.
+
+In the desktop app, open **Model library**, search (optional personal Sketchfab Data API token), then **Preview / download** to use Sketchfab in your browser. The token is only sent to Sketchfab Data API and is not stored or added to the export. Download requires your own Sketchfab sign-in; this build does not silently download using your key. Choose **Import downloaded GLB**, confirm permission, and enter the height. The local import supports static self-contained GLB 2.0 with up to 12,000 triangles and validates a connected closed mesh. Material textures are not part of the STL. The ZIP includes source and license notes for Sketchfab selections; verify the actual terms on its source page. A model that fails mesh validation can be used via **Use as design inspiration**, which starts a prompt for an original simpler scene, not an automatic mesh repair. Confirm the footprint, clearances, supports and wall thickness in your slicer before printing.

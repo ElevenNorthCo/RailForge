@@ -58,12 +58,22 @@ export function view(el, pick) {
     m.castShadow = m.receiveShadow = true;
     parent.add(m);
   }
-  function make(k, x, y, s, c, solids, index) {
+  function make(k, x, y, s, c, solids, index, mesh) {
     const group = new T.Group();
     group.position.set(x, y, 0);
     group.scale.setScalar(s);
     group.userData.index = index;
-    shapes(k, c, solids).forEach((o) => box(group, o));
+    if (k === "mesh" && mesh) {
+      const geo = new T.BufferGeometry();
+      geo.setAttribute("position", new T.Float32BufferAttribute(mesh.verts, 3));
+      geo.setIndex(mesh.tri);
+      geo.computeVertexNormals();
+      if (!materials.has(c)) materials.set(c, new T.MeshStandardMaterial({ color:c, roughness:0.85 }));
+      const child = new T.Mesh(geo, materials.get(c));
+      child.castShadow = child.receiveShadow = true;
+      group.add(child);
+      group.userData.dispose = () => geo.dispose();
+    } else shapes(k, c, solids).forEach((o) => box(group, o));
     root.add(group);
     return group;
   }
@@ -88,14 +98,14 @@ export function view(el, pick) {
   let objects = [],
     outline;
   function draw(layout, idx) {
-    for (const o of objects) root.remove(o);
+    for (const o of objects) { root.remove(o); o.userData.dispose?.(); }
     if (outline) {
       scene.remove(outline);
       outline.dispose();
       outline = null;
     }
-    objects = layout.parts.map(({ k, x, y, s, c, solids }, i) =>
-      make(k, x, y, s, c, solids, i),
+    objects = layout.parts.map(({ k, x, y, s, c, solids, mesh }, i) =>
+      make(k, x, y, s, c, solids, i, mesh),
     );
     if (objects[idx]) {
       outline = new T.BoxHelper(objects[idx], 0xe98724);
@@ -185,7 +195,7 @@ export function view(el, pick) {
   }
   function front(p) {
     return snapshot(() => {
-      const group = make(p.k, 0, 0, p.s, p.c, p.solids);
+      const group = make(p.k, 0, 0, p.s, p.c, p.solids, undefined, p.mesh);
       const old = root.children.map((obj) => obj.visible);
       root.children.forEach((obj) => (obj.visible = obj === group));
       const bounds = new T.Box3().setFromObject(group),
@@ -200,6 +210,7 @@ export function view(el, pick) {
       let png = shot(1100);
       root.children.forEach((obj, i) => (obj.visible = old[i]));
       root.remove(group);
+      group.userData.dispose?.();
       return { png, size: [size.x, size.z, size.y] };
     });
   }
