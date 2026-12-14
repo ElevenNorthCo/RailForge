@@ -2,7 +2,8 @@ import fs from "node:fs";
 import { build } from "esbuild";
 const read = (p) => fs.readFileSync(p, "utf8");
 fs.mkdirSync("dist", { recursive: true });
-let html = read("app/page.html");
+const iconUrl = "data:image/svg+xml;base64," + fs.readFileSync("art/railforge-icon.svg").toString("base64");
+const html = read("app/page.html").replace("__RAILFORGE_ICON__", () => iconUrl);
 fs.writeFileSync("dist/index.html", html);
 fs.copyFileSync("app/style.css", "dist/style.css");
 await build({
