@@ -6,3 +6,7 @@ src-tauri/icons/
 .DS_Store
 *.railforge
 *.stl
+icon.png
+RailForge.html
+sample*.zip
+preview.png

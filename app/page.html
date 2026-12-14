@@ -1,0 +1,24 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RailForge • Eleven North</title>
+<link rel=stylesheet href="style.css">
+<header><strong><svg viewBox="0 0 32 32" width="30" fill="none" stroke="#ffb55c" stroke-width="3"><path d="M4 29L13 3M28 29L19 3M5 23H27M8 15H24M10 8H22"/></svg>RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
+<main><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
+<div class=label>Train reference</div><button id=upload><span class=plus>＋</span>Add train photos</button><div id=images></div>
+<input id=photos type=file accept="image/jpeg,image/png,image/webp" multiple hidden><input id=project type=file accept=".railforge" hidden>
+<div class=line><label for=len>Model train length</label><span><input id=len type=number min=30 max=600 value=140> mm</span></div>
+<small>Measure the engine from end to end. All parts scale with it.</small></section>
+<section><div class=line><b>Scene designer</b><small id=status></small></div>
+<button id=login>Continue with ChatGPT</button>
+<div id=thread></div><textarea id=prompt placeholder="Add a weathered mill beside the tracks, with a water tower and pines…" maxlength=1500></textarea>
+<small id=notice>Sending shares attached photos and scene details with OpenAI.</small>
+<div class=line><button id=ideas>3 new ideas</button><button id=edit class=green>Revise scene ↑</button></div></section>
+<section><div class=line><b id=count>Parts</b><select id=add aria-label="Add a part"><option value="">＋ Add</option></select></div><div id=list></div></section>
+</aside><article>
+<div id=viewport>
+<div id=top><span class=dot></span> <span id=badge>Sample layout</span></div>
+<div id=tools><button id=home title="Home view">Reset</button><button id=spin>Spin</button><button id=guide>Hide train</button></div>
+<div id=inspect hidden></div>
+<div id=hint>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Select a part to edit</div></div>
+<footer><div class=line><b>Scene options</b><small id=caption>Choose a layout to customize</small></div><div id=cards></div></footer>
+</article></main>
+<dialog><div class=line><b id=title></b><button id=close>Close ×</button></div><div id=content></div></dialog><div id=toast hidden></div>
+<script src="studio.js"></script></html>

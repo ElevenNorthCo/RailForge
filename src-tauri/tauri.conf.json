@@ -1,0 +1,25 @@
+{
+  "productName": "RailForge",
+  "version": "0.1.0",
+  "identifier": "co.elevennorth.railforge",
+  "build": { "frontendDist": "../dist", "beforeBuildCommand": "npm run build" },
+  "app": {
+    "windows": [
+      {
+        "title": "RailForge | Eleven North",
+        "width": 1320,
+        "height": 850,
+        "minWidth": 920,
+        "minHeight": 680
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "dmg", "app"],
+    "icon": ["icons/icon.ico", "icons/icon.icns", "icons/128x128.png"]
+  }
+}

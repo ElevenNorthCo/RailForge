@@ -1,0 +1,24 @@
+{
+  "name": "railforge",
+  "version": "0.1.0",
+  "description": "",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "node build.mjs",
+    "desktop": "tauri build",
+    "predesktop": "node icon.mjs && tauri icon icon.png"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "manifold-3d": "^4.0.0",
+    "playwright-core": "^1.66.0",
+    "three": "^0.187.0"
+  },
+  "private": true
+}
