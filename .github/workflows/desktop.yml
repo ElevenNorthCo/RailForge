@@ -42,6 +42,40 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - run: cargo test --manifest-path src-tauri/Cargo.toml
         if: runner.os == 'Windows'
+      - name: Smoke-test Windows updater packaging with a throwaway key
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_name == 'feature/windows-signed-updates'
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP ('railforge-update-' + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          $key = Join-Path $testDir 'test.key'
+          $bundle = 'src-tauri/target/${{ matrix.target }}/release/bundle/nsis'
+          try {
+            $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [guid]::NewGuid().ToString('N')
+            & .\node_modules\.bin\tauri.cmd signer generate --ci --write-keys $key --password $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD *> $null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create throwaway updater signing material.' }
+            $env:RAILFORGE_UPDATE_PUBLIC_KEY = (Get-Content -LiteralPath "$key.pub" -Raw).Trim()
+            $env:TAURI_SIGNING_PRIVATE_KEY = $key
+            $config = @{
+              bundle = @{ createUpdaterArtifacts = $true }
+              plugins = @{ updater = @{ pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY } }
+            } | ConvertTo-Json -Depth 5
+            Set-Content -LiteralPath updater-smoke.json -Value $config -Encoding utf8
+            npm run desktop -- --target ${{ matrix.target }} --bundles nsis --config updater-smoke.json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $installers = @(Get-ChildItem -LiteralPath $bundle -Filter '*.exe')
+            if ($installers.Count -ne 1) { throw 'Expected one NSIS installer in the smoke build.' }
+            node scripts/windows-update-feed.mjs $installers[0].FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $feed = Get-Content -LiteralPath (Join-Path $bundle 'latest.json') -Raw | ConvertFrom-Json
+            $sig = (Get-Content -LiteralPath ($installers[0].FullName + '.sig') -Raw).Trim()
+            if ($feed.platforms.'windows-x86_64'.signature -cne $sig) { throw 'Manifest signature does not match the built installer sidecar.' }
+            Write-Host 'Signed installer and matching update feed verified. Throwaway artifacts are not uploaded.'
+          } finally {
+            Remove-Item -LiteralPath $testDir -Recurse -Force
+            Remove-Item -LiteralPath updater-smoke.json -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $bundle -Recurse -Force -ErrorAction SilentlyContinue
+          }
       - name: Build unsigned installer
         if: runner.os != 'Windows' || inputs.sign_windows != true
         run: npm run desktop -- --target ${{ matrix.target }} --bundles ${{ matrix.format }}
