@@ -89,3 +89,5 @@ Open **Studio** for a model-focused workbench: the assistant on the left, orbita
 4. Save models into a named local collection to reopen their current scale and rotation. Export an individual model or collection as a ZIP with checked STL files and credits. No-derivatives or unknown-license library models stay preview-only, and attribution, ShareAlike and noncommercial terms continue to apply. Check walls, supports, fit and orientation in your slicer before printing.
 
 A Data API token does not enable embedded Sketchfab downloads. Direct in-app download requires a registered Sketchfab OAuth integration and individual consent; until then Studio uses the official browser download and local GLB drop flow.
+
+The railroad diorama splash is bundled locally; startup does not need an image service. It clears once the workbench and controls are initialized. If the renderer fails to start, the splash offers a retry instead of displaying an indefinite loading indicator.

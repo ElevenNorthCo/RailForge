@@ -1,7 +1,19 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RailForge • Eleven North</title>
 <link rel=stylesheet href="style.css">
-<header><strong><img class="brand-icon" src="__RAILFORGE_ICON__" width="37" height="37" alt="">RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><nav aria-label="Workspace"><button id=showLayout type=button aria-pressed=true>Layout</button><button id=showStudio type=button aria-pressed=false>Studio</button></nav><button id=help type=button>Help</button><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
-<main id=layoutWorkspace><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
+<section id=launchScreen aria-label="RailForge startup">
+  <img class=launch-art src="__RAILFORGE_SPLASH__" alt="" fetchpriority=high>
+  <div class=launch-shade aria-hidden=true></div>
+  <div class=launch-copy>
+    <div class=launch-edition>ELEVEN NORTH &nbsp; / &nbsp; MODEL RAILROAD WORKBENCH</div>
+    <div class=launch-wordmark>Rail<span>Forge</span></div>
+    <p class=launch-tagline>Small worlds. Real craftsmanship.</p>
+    <div class=launch-meter aria-hidden=true><span></span></div>
+    <p id=launchStatus role=status aria-live=polite>Preparing the workbench…</p>
+    <button id=launchRetry type=button hidden>Retry startup</button>
+  </div>
+</section>
+<header inert><strong><img class="brand-icon" src="__RAILFORGE_ICON__" width="37" height="37" alt="">RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><nav aria-label="Workspace"><button id=showLayout type=button aria-pressed=true>Layout</button><button id=showStudio type=button aria-pressed=false>Studio</button></nav><button id=help type=button>Help</button><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
+<main id=layoutWorkspace inert><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
 <div class="quickstart" aria-labelledby="start-heading"><div class="start-kicker">Your first project</div><b id="start-heading">Build something trackside</b><p>Start with a sample below the 3D view. No sign-in needed to edit it.</p><ol><li>Set your engine length for scale.</li><li>Click scenery to move or resize it.</li><li>Export parts for your slicer.</li></ol></div>
 <div class=label>Layout reference</div><button id=upload><span class=plus>＋</span>Add photos or concept images</button><small>Use a layout photo or a JPG, PNG, or WebP you saved from ChatGPT. Up to four images.</small><div id=images></div>
 <input id=photos type=file accept="image/jpeg,image/png,image/webp" multiple hidden><input id=project type=file accept=".railforge" hidden>
