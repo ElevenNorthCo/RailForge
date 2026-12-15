@@ -147,6 +147,7 @@ try {
   assert.equal(doc.scenes[0].parts.at(-1).source.author, "Test author");
   assert.ok(!bytes.toString().includes("dummy_token"));
   await page.reload();
+  await page.locator('#launchScreen').waitFor({ state: 'hidden' });
   await page
     .locator("#project")
     .setInputFiles({
