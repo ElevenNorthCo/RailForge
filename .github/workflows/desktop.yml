@@ -49,7 +49,10 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:RAILFORGE_UPDATE_PUBLIC_KEY) -or [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
             throw 'RailForge updater signing is not configured.'
           }
-          $config = '{"bundle":{"createUpdaterArtifacts":true}}'
+          $config = @{
+            bundle = @{ createUpdaterArtifacts = $true }
+            plugins = @{ updater = @{ pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY } }
+          } | ConvertTo-Json -Depth 5
           Set-Content -LiteralPath updater-build.json -Value $config -Encoding utf8
           npm run desktop -- --target ${{ matrix.target }} --bundles nsis --config updater-build.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
