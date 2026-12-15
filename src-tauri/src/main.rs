@@ -29,6 +29,30 @@ fn http() -> Result<Client, Error> {
         .redirect(reqwest::redirect::Policy::none())
         .build()?)
 }
+fn normalized_host_id(value: &str) -> Result<String, uuid::Error> {
+    // Keep the same installation UUID when migrating older registrations.
+    let id = uuid::Uuid::parse_str(value.strip_prefix("urn:uuid:").unwrap_or(value))?;
+    Ok(format!("urn:uuid:{id}"))
+}
+
+#[cfg(test)]
+mod host_id_tests {
+    use super::*;
+
+    #[test]
+    fn migrates_a_legacy_host_and_keeps_the_uuid_stable() {
+        let id = "b35c796e-508f-44d6-9f39-773583edb0b1";
+        let expected = "urn:uuid:b35c796e-508f-44d6-9f39-773583edb0b1";
+        assert_eq!(normalized_host_id(id).unwrap(), expected);
+        assert_eq!(normalized_host_id(expected).unwrap(), expected);
+    }
+
+    #[test]
+    fn rejects_invalid_stored_host() {
+        assert!(normalized_host_id("not-a-uuid").is_err());
+    }
+}
+
 fn login(app: tauri::AppHandle) -> Result<String, Error> {
     let dir = app.path().app_local_data_dir()?;
     fs::create_dir_all(&dir)?;
@@ -36,9 +60,13 @@ fn login(app: tauri::AppHandle) -> Result<String, Error> {
     let mut reg: Value = if path.exists() {
         serde_json::from_slice(&fs::read(&path)?)?
     } else {
-        json!({"host":uuid::Uuid::new_v4().to_string()})
+        json!({"host":format!("urn:uuid:{}", uuid::Uuid::new_v4())})
     };
-    fs::write(&path, reg.to_string())?;
+    let host = normalized_host_id(reg["host"].as_str().ok_or("Missing host")?)?;
+    if !path.exists() || reg["host"].as_str() != Some(host.as_str()) {
+        reg["host"] = json!(host);
+        fs::write(&path, reg.to_string())?;
+    }
     let client = reg["client"]
         .as_str()
         .unwrap_or("dynamic_agent_client")
@@ -50,10 +78,7 @@ fn login(app: tauri::AppHandle) -> Result<String, Error> {
     let mut url = reqwest::Url::parse("https://auth.openai.com/api/accounts/authorize")?;
     url.query_pairs_mut().extend_pairs([
         ("client_id", client.as_str()),
-        (
-            "ext_agent_host_id",
-            reg["host"].as_str().ok_or("Missing host")?,
-        ),
+        ("ext_agent_host_id", host.as_str()),
         ("response_type", "code"),
         ("redirect_uri", &redirect),
         (
