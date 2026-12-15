@@ -60,16 +60,29 @@ async function releaseVersion() {
   return code === 0 ? out.trim().replace(/^(\d+\.\d+\.\d+)\.0$/, "$1") : null;
 }
 let child, browser;
+let launchError, exited, browserOutput = '';
+function capture(chunk) { browserOutput = (browserOutput + chunk).slice(-4000); }
 try {
   assert.equal(await releaseVersion(), oldVersion, "fixture baseline already changed");
   child = spawn(exe, [], {env:{...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:"--remote-debugging-address=127.0.0.1 --remote-debugging-port=19237 --use-angle=swiftshader --enable-unsafe-swiftshader"},
-    windowsHide:true, stdio:"ignore"});
-  child.once("error", e => {console.error(e);});
-  await until(async () => {
-    try { return (await fetch("http://127.0.0.1:19237/json/version")).ok; }
-    catch { return false; }
-  }, 35000, "WebView2 debug endpoint did not start");
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:"--remote-debugging-port=19237 --use-angle=swiftshader --enable-unsafe-swiftshader --enable-logging=stderr"},
+    cwd:join(exe, ".."), windowsHide:true, stdio:["ignore","pipe","pipe"]});
+  child.stdout.on("data", capture);
+  child.stderr.on("data", capture);
+  child.once("error", e => { launchError = e; });
+  child.once("exit", (code, signal) => { exited = {code, signal}; });
+  console.log("Started installed fixture, pid:", child.pid);
+  try {
+    await until(async () => {
+      if (launchError) throw launchError;
+      if (exited) throw Error("Installed fixture exited before opening WebView2: " + JSON.stringify(exited));
+      try { return (await fetch("http://127.0.0.1:19237/json/version", {signal:AbortSignal.timeout(2000)})).ok; }
+      catch { return false; }
+    }, 45000, "Installed fixture remained running but WebView2 did not expose the local debug endpoint");
+  } catch (error) {
+    if (browserOutput) console.error(browserOutput);
+    throw error;
+  }
   browser = await chromium.connectOverCDP("http://127.0.0.1:19237");
   const page = browser.contexts()[0].pages()[0];
   await page.locator("#launchScreen").waitFor({state:"hidden",timeout:30000});
