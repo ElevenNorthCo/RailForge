@@ -1,46 +1,33 @@
 # RailForge
 
-<img src="art/railforge-icon.svg" alt="RailForge app icon" width="120" />
+<img src="art/railforge-icon.svg" alt="" width="96" />
 
-Design and 3D-print scenery for a model railroad. RailForge is a desktop test build for Windows x64 and Intel Macs. Start with a small piece of scenery before printing a full layout.
+**Design scenery for your model railroad and take it to your 3D printer.** An [Eleven North](https://www.elevennorth.co/) side project originally built for a friend who wanted to design trackside scenery without starting from scratch in a 3D editor.
 
-## Get the test build
+Start with a sample, set the scale of your layout, then move, resize, or add pieces in the 3D view. Save an editable project or export a ZIP of STL parts, dimensions, and preview images for your slicer. Manual editing and sample exports don't require an account.
 
-**If Dom sent you a ZIP:** save it to Downloads, extract it, then open the RailForge setup file inside. You don't need GitHub access, Node.js, or Blender to use the Windows installer. The build is unsigned; only open it if you expected it and verified who sent it. Don't turn off Windows security to install it.
+## Get RailForge
 
-**If you have access to this private repo:** open [Desktop builds](https://github.com/ElevenNorthCo/RailForge/actions/workflows/desktop.yml), select a successful run, and download one of its artifacts:
+- **Windows x64:** Get the ZIP from [Releases](https://github.com/ElevenNorthCo/RailForge/releases) if a release is available. Otherwise, sign in to GitHub and download `RailForge-Windows-x64` from a successful Windows job under [Desktop builds](https://github.com/ElevenNorthCo/RailForge/actions/workflows/desktop.yml). Extract the ZIP and open the setup file in the `nsis` folder.
+- **Intel Mac:** If available for the same version, the `RailForge-Mac-Intel` build contains a DMG. Check the individual build result. There is no Windows ARM installer or dedicated Apple Silicon package from the current workflow.
 
-| Computer | Artifact | Inside |
-| --- | --- | --- |
-| Windows x64 | `RailForge-Windows-x64` | Setup `.exe` |
-| Intel Mac | `RailForge-Mac-Intel` | `.dmg` |
+These are early, unsigned builds. Keep your operating system's security checks enabled and only open downloads from this repository that you were expecting. GitHub Actions downloads require a GitHub sign-in and may expire.
 
-Extract the downloaded ZIP before opening the installer. These are GitHub Actions artifacts, not public releases; artifacts can expire. Apple Silicon and Windows ARM installers aren't provided by this workflow.
+### Windows PowerShell
 
-### Windows PowerShell download
-
-If Dom gives you a direct HTTPS download link to the Windows ZIP, use this to download and extract it. This does not launch the installer or bypass any warnings. A private GitHub Actions web link still requires an authorized sign-in; use the browser or GitHub CLI for that case.
+For a **direct HTTPS release ZIP URL**, this downloads and extracts the installer without running it. A GitHub Actions artifact page isn't a direct ZIP URL; for that route, use GitHub in your browser.
 
 ```powershell
-$url = Read-Host 'Paste the direct HTTPS link to the Windows ZIP'
+$url = Read-Host 'Paste the direct RailForge release ZIP URL'
 $zip = Join-Path $env:TEMP ('RailForge-' + [guid]::NewGuid() + '.zip')
 $folder = Join-Path $env:TEMP ('RailForge-' + [guid]::NewGuid())
 curl.exe --fail --location --proto '=https' --proto-redir '=https' --output $zip -- $url
-if ($LASTEXITCODE -ne 0) { throw 'Download failed. Check that the link is current and directly downloads a ZIP.' }
+if ($LASTEXITCODE -ne 0) { throw 'Download failed. Use a direct HTTPS ZIP link.' }
 Expand-Archive -LiteralPath $zip -DestinationPath $folder -ErrorAction Stop
-Get-ChildItem -LiteralPath $folder -Filter '*.exe'
+Get-ChildItem -LiteralPath $folder -Recurse -Filter '*setup.exe'
 ```
 
-For this private repo, you can also use the [GitHub CLI](https://cli.github.com/manual/gh_run_download). Sign in with `gh auth login`, then download a build by run ID:
-
-```powershell
-$runId = Read-Host 'Enter the numeric run ID from the successful GitHub Actions run'
-gh run download $runId --repo ElevenNorthCo/RailForge --name RailForge-Windows-x64 --dir .\RailForge-Windows
-if ($LASTEXITCODE -ne 0) { throw 'Download failed. Verify your GitHub access and that the artifact has not expired.' }
-Get-ChildItem -LiteralPath .\RailForge-Windows -Filter '*.exe'
-```
-
-Check the listed installer and open it manually when ready. If you don't have repo access, get a copy of the ZIP from Dom rather than asking for a GitHub token.
+Open the listed installer manually when you're ready.
 
 ## Set up ChatGPT and Sketchfab
 
@@ -87,3 +74,7 @@ To check the image-to-STL flow with a simulated desktop bridge and AI response, 
 Use **Layout profile** to save a model scale, maximum part size and optional clearance from the track guide. Save the project file to keep those settings. Scale converts a prototype height to miniature millimeters; the measured model engine still sets the 3D guide scale.
 
 In the desktop app, open **Model library**, search (optional personal Sketchfab Data API token), then **Preview / download** to use Sketchfab in your browser. The token is only sent to Sketchfab Data API and is not stored or added to the export. Download requires your own Sketchfab sign-in; this build does not silently download using your key. Choose **Import downloaded GLB**, confirm permission, and enter the height. The local import supports static self-contained GLB 2.0 with up to 12,000 triangles and validates a connected closed mesh. Material textures are not part of the STL. The ZIP includes source and license notes for Sketchfab selections; verify the actual terms on its source page. A model that fails mesh validation can be used via **Use as design inspiration**, which starts a prompt for an original simpler scene, not an automatic mesh repair. Confirm the footprint, clearances, supports and wall thickness in your slicer before printing.
+
+## License
+
+RailForge's own source is [MIT licensed](LICENSE). Third-party dependencies and downloaded models retain their own licenses. RailForge is an independent project and is not affiliated with Sketchfab or OpenAI.
