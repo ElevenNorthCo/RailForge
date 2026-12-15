@@ -1,4 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// The fixture build is opt-in and requires dedicated CI build wiring; ordinary
+// production builds compile only the fixed, HTTPS release endpoint.
+#[cfg(all(feature = "ci-updater-fixture", not(target_os = "windows")))]
+compile_error!("The updater fixture is Windows-only.");
+#[cfg(feature = "ci-updater-fixture")]
+const _: &str = env!("RAILFORGE_UPDATER_FIXTURE_CI");
+
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD as B64},
     Engine,
@@ -353,8 +360,11 @@ async fn railforge_update(
         else {
             return Ok(None);
         };
-        let feed = "https://github.com/ElevenNorthCo/RailForge/releases/latest/download/latest.json"
-            .parse()
+        #[cfg(not(feature = "ci-updater-fixture"))]
+        let endpoint = "https://github.com/ElevenNorthCo/RailForge/releases/latest/download/latest.json";
+        #[cfg(feature = "ci-updater-fixture")]
+        let endpoint = "http://127.0.0.1:18427/latest.json";
+        let feed = endpoint.parse()
             .map_err(|_| "Invalid update feed")?;
         let mut builder = app.updater_builder().pubkey(pubkey).timeout(Duration::from_secs(30));
         builder = builder.endpoints(vec![feed]).map_err(|e| e.to_string())?;

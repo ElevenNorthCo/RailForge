@@ -21,3 +21,4 @@ tauri-plugin-updater = "2"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+ci-updater-fixture = []
