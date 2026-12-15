@@ -1,3 +1,4 @@
+import { setupModelStudio } from "./model-studio";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { zipSync, strToU8 } from "fflate";
 import { view } from "./view";
@@ -456,11 +457,12 @@ if (!native) {
   $("notice").textContent =
     "Offline preview · Use the desktop app for AI design. Select a model for manual edits.";
 }
-action($("login"), async () => {
+async function toggleChatGPT() {
   if (!native)
     return toast(
       "Use the desktop app for ChatGPT. You can try all manual controls here.",
     );
+  if ($("login").disabled) return;
   $("login").disabled = true;
   $("status").textContent = connected ? "" : "Check browser";
   try {
@@ -474,7 +476,8 @@ action($("login"), async () => {
     $("status").textContent = connected ? "Connected" : "";
     $("login").disabled = false;
   }
-});
+}
+action($("login"),toggleChatGPT);
 async function ask(n) {
   if (!connected)
     return toast(
@@ -880,3 +883,42 @@ action($("export"), () => {
   );
 });
 refresh();
+
+
+const openModelStudio=setupModelStudio({
+  native,call,save,
+  profile:()=>doc.profile,
+  setProfile:()=>$("layoutProfile").click(),
+  login:toggleChatGPT,
+  isConnected:()=>connected,
+  addPart:async p=>{
+    const scene=layout();
+    if(scene.parts.length>=18) throw Error("Remove a part first; this layout supports 18 parts.");
+    const factor=56/doc.mm;
+    const verts=p.mesh.verts.map(n=>n*factor);
+    let radius=0; for(let i=1;i<verts.length;i+=3) radius=Math.max(radius,Math.abs(verts[i]));
+    const depth=2*radius;
+    const y=Math.max(12,-1+(doc.profile?.clearance ?? 0)*factor+depth/2);
+    if(y+depth/2>38 || verts.some(n=>Math.abs(n)>120)) throw Error("This model doesn't fit in the layout workspace at this scale.");
+    const candidate={...p,y,mesh:{...p.mesh,verts}};
+    valid([{name:scene.name,parts:[candidate]}],1,true);
+    if(strToU8(JSON.stringify(doc)).length+strToU8(JSON.stringify(candidate)).length>17500000) throw Error("This project is too large for another GLB.");
+    change(()=>{selected=scene.parts.push(candidate)-1;});
+    toast("Model added to the layout.");
+  },
+});
+function showWorkspace(studio){
+  $("layoutWorkspace").hidden=studio;
+  $("studioWorkspace").hidden=!studio;
+  document.body.classList.toggle("in-studio",studio);
+  $("showStudio").setAttribute("aria-pressed",String(studio));
+  $("showLayout").setAttribute("aria-pressed",String(!studio));
+  if(studio) openModelStudio();
+}
+$("showLayout").onclick=()=>showWorkspace(false);
+$("showStudio").onclick=()=>showWorkspace(true);
+
+// Files dropped outside the Studio viewport must not navigate the desktop webview.
+for(const name of ["dragover","drop"]) window.addEventListener(name,e=>{
+  if(Array.from(e.dataTransfer?.types??[]).includes("Files")) e.preventDefault();
+});

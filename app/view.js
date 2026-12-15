@@ -126,8 +126,9 @@ export function view(el, pick) {
   }
   function size() {
     let w = el.clientWidth,
-      h = el.clientHeight,
-      dy = Math.max(52, (91 * h) / w);
+      h = el.clientHeight;
+    if (!w || !h) return;
+    const dy = Math.max(52, (91 * h) / w);
     Object.assign(cam, {
       left: (-dy * w) / h,
       right: (dy * w) / h,

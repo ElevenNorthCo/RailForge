@@ -2,7 +2,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { LoadingManager, Vector3 } from "three";
 export const maxTriangles = 12000;
 
-export async function readGlb(file) {
+export async function readGlb(file, { preview = false } = {}) {
   if (!/\.glb$/i.test(file.name) || file.size > 12000000 || file.size < 20)
     throw Error("Choose a self-contained GLB smaller than 12 MB.");
   const buffer = await file.arrayBuffer(),
@@ -138,12 +138,13 @@ export async function readGlb(file) {
       tri.push(ix(i), ix(i + (flip ? 2 : 1)), ix(i + (flip ? 1 : 2)));
   });
   const size = hi.map((a, i) => a - lo[i]);
-  if (!tri.length || size.some((a) => !(a > 0)))
+  if (!tri.length || (preview ? !(Math.max(...size) > 0) : size.some((a) => !(a > 0))))
     throw Error("The GLB doesn't contain a 3D solid.");
   const center = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]];
+  const units = preview ? Math.max(...size) : size[2];
   return {
-    verts: verts.map((a, i) => (a - center[i % 3]) / size[2]),
+    verts: verts.map((a, i) => (a - center[i % 3]) / units),
     tri,
-    ratio: size.map((a) => a / size[2]),
+    ratio: size.map((a) => a / units),
   };
 }
