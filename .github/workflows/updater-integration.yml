@@ -1,0 +1,72 @@
+name: Windows updater integration
+on:
+  push:
+    branches: [feature/windows-signed-updates, feature/model-studio]
+permissions:
+  contents: read
+jobs:
+  signed-upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RAILFORGE_UPDATER_FIXTURE_CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - name: Install baseline and verify the signed in-app upgrade
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tmp = Join-Path $env:RUNNER_TEMP ('railforge-fixture-' + [guid]::NewGuid())
+          $install = Join-Path $tmp 'installed'
+          $key = Join-Path $tmp 'ephemeral.key'
+          $output = 'src-tauri/target/release/bundle/nsis'
+          $cargo = 'src-tauri/Cargo.toml'
+          $cargoOriginal = Get-Content -LiteralPath $cargo -Raw
+          New-Item -ItemType Directory -Path $tmp | Out-Null
+          $baseline = '0.91.0'
+          $next = '0.91.1'
+          $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $tmp 'webview'
+          try {
+            $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [guid]::NewGuid().ToString('N')
+            & .\node_modules\.bin\tauri.cmd signer generate --ci --write-keys $key --password $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD *> $null
+            if ($LASTEXITCODE -ne 0) { throw 'Ephemeral signing setup failed.' }
+            $env:RAILFORGE_UPDATE_PUBLIC_KEY = (Get-Content -LiteralPath "$key.pub" -Raw).Trim()
+            $env:TAURI_SIGNING_PRIVATE_KEY = $key
+            foreach ($v in @($baseline, $next)) {
+              Remove-Item -LiteralPath $output -Recurse -Force -ErrorAction SilentlyContinue
+              $config = @{
+                version = $v
+                productName = 'RailForge Updater Fixture'
+                identifier = 'co.elevennorth.railforge.updatefixture'
+                bundle = @{ createUpdaterArtifacts = $true; windows = @{ nsis = @{ installMode = 'currentUser' } } }
+                plugins = @{ updater = @{
+                  pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY
+                  dangerousInsecureTransportProtocol = $true
+                  windows = @{ installMode = "quiet" }
+                } }
+              } | ConvertTo-Json -Depth 8
+              Set-Content -LiteralPath updater-fixture-only.json -Value $config -Encoding utf8
+              Set-Content -LiteralPath $cargo -Value ($cargoOriginal -replace '(?m)^version="[^"]+"', ('version="' + $v + '"')) -Encoding utf8
+              npm run desktop -- --bundles nsis --config updater-fixture-only.json --features ci-updater-fixture
+              if ($LASTEXITCODE -ne 0) { throw "Fixture package $v did not build." }
+              $setup = @(Get-ChildItem -LiteralPath $output -Filter '*.exe')
+              if ($setup.Count -ne 1 -or !(Test-Path -LiteralPath ($setup[0].FullName + '.sig'))) { throw "No signed setup for $v." }
+              Copy-Item -LiteralPath $setup[0].FullName -Destination (Join-Path $tmp "$v.exe")
+              Copy-Item -LiteralPath ($setup[0].FullName + '.sig') -Destination (Join-Path $tmp "$v.exe.sig")
+            }
+            $p = Start-Process -FilePath (Join-Path $tmp "$baseline.exe") -ArgumentList "/S /D=$install" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Fixture baseline install returned $($p.ExitCode)." }
+            $exe = Join-Path $install 'railforge.exe'
+            if (!(Test-Path -LiteralPath $exe)) { throw 'Fixture baseline executable not found at the requested controlled install path.' }
+            node scripts/windows-updater-e2e.mjs $exe (Join-Path $tmp "$next.exe") $baseline $next $tmp
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            Set-Content -LiteralPath $cargo -Value $cargoOriginal -Encoding utf8 -NoNewline
+            Remove-Item -LiteralPath updater-fixture-only.json -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $output -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+          }

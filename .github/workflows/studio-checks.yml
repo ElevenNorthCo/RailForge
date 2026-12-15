@@ -1,13 +1,14 @@
 name: Model Studio checks
 on:
-  push:
-    branches: [feature/model-studio]
   pull_request:
     paths:
       - 'app/**'
       - 'src-tauri/**'
       - 'studio-qa.mjs'
       - '.github/workflows/studio-checks.yml'
+concurrency:
+  group: railforge-studio-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

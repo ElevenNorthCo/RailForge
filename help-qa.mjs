@@ -13,7 +13,7 @@ try {
     window.isTauri = true;
     window.qa = { calls: [] };
     window.__TAURI_INTERNALS__ = {
-      invoke: async (_, { op, data }) => { window.qa.calls.push({ op, data }); },
+      invoke: async (command, { op, data }) => { if (command === 'railforge_update') return null; window.qa.calls.push({ op, data }); },
     };
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

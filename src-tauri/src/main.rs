@@ -1,4 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+// The fixture build is opt-in and requires dedicated CI build wiring; ordinary
+// production builds compile only the fixed, HTTPS release endpoint.
+#[cfg(all(feature = "ci-updater-fixture", not(target_os = "windows")))]
+compile_error!("The updater fixture is Windows-only.");
+#[cfg(feature = "ci-updater-fixture")]
+const _: &str = env!("RAILFORGE_UPDATER_FIXTURE_CI");
+
 use base64::{
     engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD as B64},
     Engine,
@@ -576,9 +583,56 @@ async fn studio(app: tauri::AppHandle, op: String, data: Value) -> Result<String
         .await
         .map_err(|e| e.to_string())?
 }
+#[tauri::command]
+async fn railforge_update(
+    app: tauri::AppHandle,
+    expected: Option<String>,
+) -> Result<Option<String>, String> {
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (app, expected);
+        Ok(None)
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use tauri_plugin_updater::UpdaterExt;
+        let Some(pubkey) = option_env!("RAILFORGE_UPDATE_PUBLIC_KEY")
+            .map(str::trim)
+            .filter(|key| !key.is_empty())
+        else {
+            return Ok(None);
+        };
+        #[cfg(not(feature = "ci-updater-fixture"))]
+        let endpoint = "https://github.com/ElevenNorthCo/RailForge/releases/latest/download/latest.json";
+        #[cfg(feature = "ci-updater-fixture")]
+        let endpoint = "http://127.0.0.1:18427/latest.json";
+        let feed = endpoint.parse()
+            .map_err(|_| "Invalid update feed")?;
+        let mut builder = app.updater_builder().pubkey(pubkey).timeout(Duration::from_secs(30));
+        builder = builder.endpoints(vec![feed]).map_err(|e| e.to_string())?;
+        let update = builder.build().map_err(|e| e.to_string())?
+            .check().await.map_err(|e| e.to_string())?;
+        let Some(update) = update else {
+            return if expected.is_some() { Err("Update is no longer available.".into()) } else { Ok(None) };
+        };
+        if let Some(expected) = expected {
+            if update.version != expected {
+                return Err("A different update is available. Check again before installing.".into());
+            }
+            update.download_and_install(|_, _| {}, || {})
+                .await.map_err(|e| e.to_string())?;
+            app.restart();
+        }
+        Ok(Some(update.version))
+    }
+}
+
 fn main() {
-    tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![studio])
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "windows")]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    builder
+        .invoke_handler(tauri::generate_handler![studio, railforge_update])
         .run(tauri::generate_context!())
         .expect("RailForge failed to launch");
 }

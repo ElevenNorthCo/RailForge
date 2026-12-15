@@ -64,7 +64,7 @@ try {
     window.isTauri = true;
     window.qa = { calls: [] };
     window.__TAURI_INTERNALS__ = {
-      invoke: async (_, { op, data }) => {
+      invoke: async (command, { op, data }) => { if (command === 'railforge_update') return null;
         window.qa.calls.push({ op, data });
         if (op === "sketchfab_search")
           return JSON.stringify([

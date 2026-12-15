@@ -9,6 +9,40 @@ const $ = (id) => document.getElementById(id),
   native = isTauri(),
   call = (op, data = null) => invoke("studio", { op, data });
 const modal = document.querySelector("dialog");
+const updateButton = $("updateApp");
+let nextUpdate = null, updating = false, lastUpdateCheck = 0;
+async function checkForUpdate() {
+  if (!native || updating || Date.now() - lastUpdateCheck < 15 * 60_000) return;
+  lastUpdateCheck = Date.now();
+  try {
+    nextUpdate = await invoke("railforge_update", { expected: null });
+    updateButton.hidden = !nextUpdate;
+    if (nextUpdate) updateButton.textContent = `Update to ${nextUpdate}`;
+  } catch {
+    // Unavailable feeds and offline launches must not interrupt editing.
+  }
+}
+updateButton.onclick = async () => {
+  if (!nextUpdate || updating) return;
+  if (!window.confirm("RailForge will close to install the update. Have you saved your project?")) return;
+  const selectedVersion = nextUpdate;
+  updating = true;
+  updateButton.disabled = true;
+  updateButton.textContent = "Installing…";
+  try {
+    await invoke("railforge_update", { expected: selectedVersion });
+  } catch {
+    toast("Update couldn’t install. Keep RailForge open and try again.");
+  } finally {
+    updating = false;
+    updateButton.disabled = false;
+    updateButton.textContent = `Update to ${selectedVersion}`;
+  }
+};
+if (native) {
+  window.addEventListener("focus", checkForUpdate);
+  void checkForUpdate();
+}
 let doc = {
     scenes: options(),
     i: 0,

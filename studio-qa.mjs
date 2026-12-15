@@ -65,7 +65,7 @@ try {
     window.isTauri = true; window.qa=[];
     let key=false;
     const result=(uid,name,license)=>({uid,name,license,author:"Fixture creator",thumbnail:null});
-    window.__TAURI_INTERNALS__={invoke:async (_, {op,data})=>{
+    window.__TAURI_INTERNALS__={invoke:async (command, {op,data})=>{ if(command==='railforge_update') return null;
       window.qa.push({op,data});
       if(op==="studio_sketchfab_setting"){
         if(data.action==="set")key=true;
