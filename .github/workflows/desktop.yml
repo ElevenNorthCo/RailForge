@@ -1,8 +1,14 @@
 name: Desktop builds
 on:
   push:
-    branches: [main]
+    branches: [main, feature/windows-signed-updates]
   workflow_dispatch:
+    inputs:
+      sign_windows:
+        description: Generate updater-signed Windows artifacts (no publishing)
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -27,11 +33,35 @@ jobs:
           node-version: 24
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
-      - run: npm run desktop -- --target ${{ matrix.target }} --bundles ${{ matrix.format }}
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+        if: runner.os == 'Windows'
+      - name: Build unsigned installer
+        if: runner.os != 'Windows' || inputs.sign_windows != true
+        run: npm run desktop -- --target ${{ matrix.target }} --bundles ${{ matrix.format }}
+      - name: Build signed Windows updater artifacts
+        if: runner.os == 'Windows' && inputs.sign_windows == true
+        env:
+          RAILFORGE_UPDATE_PUBLIC_KEY: ${{ vars.RAILFORGE_UPDATE_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.RAILFORGE_UPDATE_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.RAILFORGE_UPDATE_PRIVATE_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RAILFORGE_UPDATE_PUBLIC_KEY) -or [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw 'RailForge updater signing is not configured.'
+          }
+          $config = '{"bundle":{"createUpdaterArtifacts":true}}'
+          Set-Content -LiteralPath updater-build.json -Value $config -Encoding utf8
+          npm run desktop -- --target ${{ matrix.target }} --bundles nsis --config updater-build.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = 'src-tauri/target/${{ matrix.target }}/release/bundle/nsis'
+          if (!(Get-ChildItem -LiteralPath $bundle -Filter '*.exe.sig')) {
+            throw 'Expected a signed updater artifact.'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: RailForge-${{ matrix.artifact }}
           if-no-files-found: error
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe.sig
             src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
