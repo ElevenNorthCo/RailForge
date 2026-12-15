@@ -16,5 +16,13 @@ sha2="0.10"
 base64="0.22"
 rfd="0.15"
 
+[target.'cfg(target_os = "windows")'.dependencies]
+tauri-plugin-updater = "2"
+keyring = { version = "=3.6.3", default-features = false, features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "=3.6.3", default-features = false, features = ["apple-native"] }
+
 [features]
 custom-protocol = ["tauri/custom-protocol"]
+ci-updater-fixture = []

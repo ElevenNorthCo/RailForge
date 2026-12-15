@@ -1,8 +1,14 @@
 name: Desktop builds
 on:
   push:
-    branches: [main]
+    branches: [main, feature/windows-signed-updates]
   workflow_dispatch:
+    inputs:
+      sign_windows:
+        description: Generate updater-signed Windows artifacts (no publishing)
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -27,11 +33,79 @@ jobs:
           node-version: 24
       - run: rustup target add ${{ matrix.target }}
       - run: npm ci
-      - run: npm run desktop -- --target ${{ matrix.target }} --bundles ${{ matrix.format }}
+      - name: Generate Tauri resources before Rust tests
+        if: runner.os == 'Windows'
+        run: |
+          npm run predesktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+        if: runner.os == 'Windows'
+      - name: Smoke-test Windows updater packaging with a throwaway key
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref_name == 'feature/windows-signed-updates'
+        shell: pwsh
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP ('railforge-update-' + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $testDir | Out-Null
+          $key = Join-Path $testDir 'test.key'
+          $bundle = 'src-tauri/target/${{ matrix.target }}/release/bundle/nsis'
+          try {
+            $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [guid]::NewGuid().ToString('N')
+            & .\node_modules\.bin\tauri.cmd signer generate --ci --write-keys $key --password $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD *> $null
+            if ($LASTEXITCODE -ne 0) { throw 'Could not create throwaway updater signing material.' }
+            $env:RAILFORGE_UPDATE_PUBLIC_KEY = (Get-Content -LiteralPath "$key.pub" -Raw).Trim()
+            $env:TAURI_SIGNING_PRIVATE_KEY = $key
+            $config = @{
+              bundle = @{ createUpdaterArtifacts = $true }
+              plugins = @{ updater = @{ pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY } }
+            } | ConvertTo-Json -Depth 5
+            Set-Content -LiteralPath updater-smoke.json -Value $config -Encoding utf8
+            npm run desktop -- --target ${{ matrix.target }} --bundles nsis --config updater-smoke.json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $installers = @(Get-ChildItem -LiteralPath $bundle -Filter '*.exe')
+            if ($installers.Count -ne 1) { throw 'Expected one NSIS installer in the smoke build.' }
+            node scripts/windows-update-feed.mjs $installers[0].FullName
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $feed = Get-Content -LiteralPath (Join-Path $bundle 'latest.json') -Raw | ConvertFrom-Json
+            $sig = (Get-Content -LiteralPath ($installers[0].FullName + '.sig') -Raw).Trim()
+            if ($feed.platforms.'windows-x86_64'.signature -cne $sig) { throw 'Manifest signature does not match the built installer sidecar.' }
+            Write-Host 'Signed installer and matching update feed verified. Throwaway artifacts are not uploaded.'
+          } finally {
+            Remove-Item -LiteralPath $testDir -Recurse -Force
+            Remove-Item -LiteralPath updater-smoke.json -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $bundle -Recurse -Force -ErrorAction SilentlyContinue
+          }
+      - name: Build unsigned installer
+        if: runner.os != 'Windows' || inputs.sign_windows != true
+        run: npm run desktop -- --target ${{ matrix.target }} --bundles ${{ matrix.format }}
+      - name: Build signed Windows updater artifacts
+        if: runner.os == 'Windows' && inputs.sign_windows == true
+        env:
+          RAILFORGE_UPDATE_PUBLIC_KEY: ${{ vars.RAILFORGE_UPDATE_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.RAILFORGE_UPDATE_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.RAILFORGE_UPDATE_PRIVATE_KEY_PASSWORD }}
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RAILFORGE_UPDATE_PUBLIC_KEY) -or [string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw 'RailForge updater signing is not configured.'
+          }
+          $config = @{
+            bundle = @{ createUpdaterArtifacts = $true }
+            plugins = @{ updater = @{ pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY } }
+          } | ConvertTo-Json -Depth 5
+          Set-Content -LiteralPath updater-build.json -Value $config -Encoding utf8
+          npm run desktop -- --target ${{ matrix.target }} --bundles nsis --config updater-build.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bundle = 'src-tauri/target/${{ matrix.target }}/release/bundle/nsis'
+          if (!(Get-ChildItem -LiteralPath $bundle -Filter '*.exe.sig')) {
+            throw 'Expected a signed updater artifact.'
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: RailForge-${{ matrix.artifact }}
           if-no-files-found: error
           path: |
             src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe.sig
             src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg

@@ -1,7 +1,19 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>RailForge • Eleven North</title>
 <link rel=stylesheet href="style.css">
-<header><strong><img class="brand-icon" src="__RAILFORGE_ICON__" width="37" height="37" alt="">RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><button id=help type=button>Help</button><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
-<main><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
+<section id=launchScreen aria-label="RailForge startup">
+  <img class=launch-art src="__RAILFORGE_SPLASH__" alt="" fetchpriority=high>
+  <div class=launch-shade aria-hidden=true></div>
+  <div class=launch-copy>
+    <div class=launch-edition>ELEVEN NORTH &nbsp; / &nbsp; MODEL RAILROAD WORKBENCH</div>
+    <div class=launch-wordmark>Rail<span>Forge</span></div>
+    <p class=launch-tagline>Small worlds. Real craftsmanship.</p>
+    <div class=launch-meter aria-hidden=true><span></span></div>
+    <p id=launchStatus role=status aria-live=polite>Preparing the workbench…</p>
+    <button id=launchRetry type=button hidden>Retry startup</button>
+  </div>
+</section>
+<header inert><strong><img class="brand-icon" src="__RAILFORGE_ICON__" width="37" height="37" alt="">RailForge</strong><span class=divider></span><span id=name></span><span class=fill></span><nav aria-label="Workspace"><button id=showLayout type=button aria-pressed=true>Layout</button><button id=showStudio type=button aria-pressed=false>Studio</button></nav><button id=updateApp type=button hidden>Update</button><button id=help type=button>Help</button><button id=openFile>Open</button><button id=save>Save</button><button id=export class=primary>Export parts</button></header>
+<main id=layoutWorkspace inert><aside><section><div class=line><b>Design studio</b><button id=undo title="Undo last edit">Undo</button></div>
 <div class="quickstart" aria-labelledby="start-heading"><div class="start-kicker">Your first project</div><b id="start-heading">Build something trackside</b><p>Start with a sample below the 3D view. No sign-in needed to edit it.</p><ol><li>Set your engine length for scale.</li><li>Click scenery to move or resize it.</li><li>Export parts for your slicer.</li></ol></div>
 <div class=label>Layout reference</div><button id=upload><span class=plus>＋</span>Add photos or concept images</button><small>Use a layout photo or a JPG, PNG, or WebP you saved from ChatGPT. Up to four images.</small><div id=images></div>
 <input id=photos type=file accept="image/jpeg,image/png,image/webp" multiple hidden><input id=project type=file accept=".railforge" hidden>
@@ -24,5 +36,38 @@
 <div id=hint>Drag to orbit &nbsp; · &nbsp; Scroll to zoom &nbsp; · &nbsp; Select a part to edit</div></div>
 <footer><div class=line><b>Scene options</b><small id=caption>Choose a layout to customize</small></div><div id=cards></div></footer>
 </article></main>
+<main id=studioWorkspace hidden>
+<section class="studio-panel studio-chat">
+  <div class=studio-kicker>WORKBENCH / 01</div><h2>Model assistant</h2>
+  <p class=studio-muted>Preview and resize locally. Use ChatGPT for requests written in your own words.</p>
+  <button id=studioConnect type=button>Connect ChatGPT</button>
+  <div id=studioLog role=log aria-live=polite><p>Drop a GLB or look for a model in the library to get started.</p></div>
+  <form id=studioAsk><label for=studioMessage>Ask or search</label><textarea id=studioMessage rows=2 maxlength=600 placeholder="Search pine trees or make this 45 mm tall"></textarea><button class=green type=submit>Send</button></form>
+</section>
+<section class=studio-center>
+  <div class=studio-stage-head><div><div class=studio-kicker>ACTIVE MODEL / 02</div><h2 id=studioModelName>No model loaded</h2></div><button id=studioResetView type=button>Reset view</button></div>
+  <div id=studioViewport aria-label="Model preview and GLB drop zone">
+    <div id=studioEmpty><h3>Drop a GLB to preview</h3><p>No sign-in, resize or print check required.</p><button id=studioImport type=button>Choose GLB</button></div>
+    <div id=studioBusy role=status hidden><span aria-hidden=true></span><b id=studioProgress>Loading model…</b></div>
+  </div>
+  <input id=studioFile type=file accept=".glb,model/gltf-binary" hidden>
+  <div class=studio-stage-foot>
+    <p id=studioSource>Orbit by dragging. Scroll to zoom.</p><p id=studioDims></p>
+    <div id=studioPending role=status hidden></div><p id=studioAlert role=status></p>
+    <div class=studio-buttons>
+      <button id=studioProfile type=button>Layout profile</button><button id=studioReplace type=button>Load GLB</button><button id=studioUndo type=button disabled>Undo model edit</button><button id=studioAdd type=button disabled>Add to layout</button><button id=studioExport type=button disabled class=green>Check &amp; export STL</button>
+    </div>
+  </div>
+</section>
+<section class="studio-panel studio-library">
+  <div class=studio-kicker>MODEL LIBRARY / 03</div><h2>Sketchfab</h2>
+  <form id=studioSearch><label for=studioQuery>Search Sketchfab library</label><div class=studio-search-row><input id=studioQuery type=search maxlength=140 placeholder="Pine trees, sheds, bridges"><button type=submit>Search</button></div></form>
+  <p id=studioResultsStatus role=status>Open a result to download on Sketchfab, then drop its GLB here.</p>
+  <div id=studioResults aria-label="Sketchfab search results"></div>
+  <details class=studio-settings><summary>Sketchfab settings</summary><label for=studioToken>Optional Data API token</label><input id=studioToken type=password autocomplete=off maxlength=256><div class=studio-buttons><button id=studioSaveToken type=button>Save token</button><button id=studioForgetToken type=button>Forget token</button></div><small id=studioTokenStatus>Public search works without a token. Downloads require Sketchfab sign-in.</small></details>
+  <section class=studio-collections><h3>Collections</h3><form id=studioCollectionForm><label for=studioCollectionName>Name a collection</label><div class=studio-search-row><input id=studioCollectionName maxlength=48 placeholder="Trackside trees"><button type=submit>Create</button></div></form>
+  <label for=studioCollection>Open a collection</label><select id=studioCollection></select><div class=studio-buttons><button id=studioCollect type=button disabled>Save model</button><button id=studioExportCollection type=button disabled>Export collection</button></div><div id=studioCollectionModels></div></section>
+</section>
+</main>
 <dialog aria-labelledby="title"><div class=line><b id=title></b><button id=close>Close ×</button></div><div id=content></div></dialog><div id=toast hidden></div>
 <script src="studio.js"></script></html>

@@ -25,6 +25,7 @@ try {
     });
     window.__TAURI_INTERNALS__ = {
       invoke: async (cmd, { op, data }) => {
+        if (cmd === 'railforge_update') return null;
         if (cmd !== "studio") throw Error("Unexpected command " + cmd);
         window.qa.calls.push({ op, data });
         if (op === "login") return "fixture-model";

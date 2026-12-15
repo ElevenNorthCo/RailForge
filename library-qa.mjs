@@ -64,7 +64,7 @@ try {
     window.isTauri = true;
     window.qa = { calls: [] };
     window.__TAURI_INTERNALS__ = {
-      invoke: async (_, { op, data }) => {
+      invoke: async (command, { op, data }) => { if (command === 'railforge_update') return null;
         window.qa.calls.push({ op, data });
         if (op === "sketchfab_search")
           return JSON.stringify([
@@ -147,6 +147,7 @@ try {
   assert.equal(doc.scenes[0].parts.at(-1).source.author, "Test author");
   assert.ok(!bytes.toString().includes("dummy_token"));
   await page.reload();
+  await page.locator('#launchScreen').waitFor({ state: 'hidden' });
   await page
     .locator("#project")
     .setInputFiles({

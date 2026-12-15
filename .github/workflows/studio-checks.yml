@@ -1,0 +1,45 @@
+name: Model Studio checks
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'src-tauri/**'
+      - 'studio-qa.mjs'
+      - '.github/workflows/studio-checks.yml'
+concurrency:
+  group: railforge-studio-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - run: |
+          export CHROME="$(node -p "require('playwright-core').chromium.executablePath()")"
+          npm test
+          node library-qa.mjs
+          node studio-qa.mjs
+          node splash-qa.mjs
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run predesktop
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml

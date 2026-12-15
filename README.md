@@ -78,3 +78,16 @@ In the desktop app, open **Model library**, search (optional personal Sketchfab 
 ## License
 
 RailForge's own source is [MIT licensed](LICENSE). Third-party dependencies and downloaded models retain their own licenses. RailForge is an independent project and is not affiliated with Sketchfab or OpenAI.
+
+### Model Studio (preview)
+
+Open **Studio** for a model-focused workbench: the assistant on the left, orbitable mesh in the center, and a searchable Sketchfab library and collections on the right.
+
+1. Search for an asset or type `search pine trees` into the assistant. Public search needs no credential. If you choose to save a Data API token, RailForge uses Windows Credential Manager or macOS Keychain. The token is not stored in collections or passed to ChatGPT.
+2. Drag a result to the viewport or choose **Download on Sketchfab**. Finish the authorized download in your browser. Drag its self-contained GLB onto the viewport or choose **Load GLB**. The supported preview uses geometry rather than textures and does not require ChatGPT. Raw imports can be open meshes but must be static, at most 12 MB and within the 12,000-triangle budget. The desktop app saves an untouched copy under Documents/RailForge/models/downloads when possible.
+3. Confirm your rights and scale the asset. A measured 7,200 mm tree becomes 45 mm at 1:160. Direct size / rotation requests are local, for example `45 mm` and `rotate 90`. With ChatGPT connected, you can use plain language for supported edits; only the request, current dimensions and saved scale are sent. Review the proposed edit before applying it. Studio does not run generated code, repair arbitrary meshes, or send the original GLB to ChatGPT.
+4. Save models into a named local collection to reopen their current scale and rotation. Export an individual model or collection as a ZIP with checked STL files and credits. No-derivatives or unknown-license library models stay preview-only, and attribution, ShareAlike and noncommercial terms continue to apply. Check walls, supports, fit and orientation in your slicer before printing.
+
+A Data API token does not enable embedded Sketchfab downloads. Direct in-app download requires a registered Sketchfab OAuth integration and individual consent; until then Studio uses the official browser download and local GLB drop flow.
+
+The railroad diorama splash is bundled locally; startup does not need an image service. It clears once the workbench and controls are initialized. If the renderer fails to start, the splash offers a retry instead of displaying an indefinite loading indicator.
