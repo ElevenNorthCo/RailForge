@@ -384,10 +384,10 @@ mod studio_tests {
     fn archive_allows_a_glb_header_only_with_safe_id_and_matching_length() {
         let id = "01234567-89ab-4def-8123-456789abcdef";
         let mut b = b"glTF\x02\x00\x00\x00\x18\x00\x00\x00\x04\x00\x00\x00JSON{}  ".to_vec();
-        assert_eq!(studio_archive_bytes(&json!({"id":id,"bytes":STANDARD.encode(b)})).unwrap().0, format!("{id}.glb"));
-        assert!(studio_archive_bytes(&json!({"id":"../test","bytes":STANDARD.encode(b)})).is_err());
+        assert_eq!(studio_archive_bytes(&json!({"id":id,"bytes":STANDARD.encode(&b)})).unwrap().0, format!("{id}.glb"));
+        assert!(studio_archive_bytes(&json!({"id":"../test","bytes":STANDARD.encode(&b)})).is_err());
         b[8]=22;
-        assert!(studio_archive_bytes(&json!({"id":id,"bytes":STANDARD.encode(b)})).is_err());
+        assert!(studio_archive_bytes(&json!({"id":id,"bytes":STANDARD.encode(&b)})).is_err());
     }
 }
 
