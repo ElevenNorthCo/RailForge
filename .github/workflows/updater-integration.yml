@@ -29,6 +29,10 @@ jobs:
           New-Item -ItemType Directory -Path $tmp | Out-Null
           $baseline = '0.91.0'
           $next = '0.91.1'
+          $baseConfig = Get-Content -LiteralPath 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json -AsHashtable
+          $fixtureWindows = $baseConfig.app.windows
+          $fixtureWindows[0].devtools = $true
+          $fixtureWindows[0].additionalBrowserArgs = '--remote-debugging-address=127.0.0.1 --remote-debugging-port=19237 --use-angle=swiftshader --enable-unsafe-swiftshader'
           $env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $tmp 'webview'
           try {
             $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = [guid]::NewGuid().ToString('N')
@@ -42,6 +46,7 @@ jobs:
                 version = $v
                 productName = 'RailForge Updater Fixture'
                 identifier = 'co.elevennorth.railforge.updatefixture'
+                app = @{ windows = $fixtureWindows }
                 bundle = @{ createUpdaterArtifacts = $true; windows = @{ nsis = @{ installMode = 'currentUser' } } }
                 plugins = @{ updater = @{
                   pubkey = $env:RAILFORGE_UPDATE_PUBLIC_KEY
@@ -51,7 +56,7 @@ jobs:
               } | ConvertTo-Json -Depth 8
               Set-Content -LiteralPath updater-fixture-only.json -Value $config -Encoding utf8
               Set-Content -LiteralPath $cargo -Value ($cargoOriginal -replace '(?m)^version="[^"]+"', ('version="' + $v + '"')) -Encoding utf8
-              npm run desktop -- --bundles nsis --config updater-fixture-only.json --features ci-updater-fixture
+              npm run desktop -- --bundles nsis --config updater-fixture-only.json --features ci-updater-fixture,tauri/devtools
               if ($LASTEXITCODE -ne 0) { throw "Fixture package $v did not build." }
               $setup = @(Get-ChildItem -LiteralPath $output -Filter '*.exe')
               if ($setup.Count -ne 1 -or !(Test-Path -LiteralPath ($setup[0].FullName + '.sig'))) { throw "No signed setup for $v." }
@@ -63,7 +68,12 @@ jobs:
             $exe = Join-Path $install 'railforge.exe'
             if (!(Test-Path -LiteralPath $exe)) { throw 'Fixture baseline executable not found at the requested controlled install path.' }
             node scripts/windows-updater-e2e.mjs $exe (Join-Path $tmp "$next.exe") $baseline $next $tmp
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            if ($LASTEXITCODE -ne 0) {
+              $fixtureExit = $LASTEXITCODE
+              Get-Process -Name railforge,msedgewebview2 -ErrorAction SilentlyContinue | Select-Object Id,ProcessName,SessionId,MainWindowTitle | Format-Table
+              Get-NetTCPConnection -LocalPort 19237 -ErrorAction SilentlyContinue | Select-Object LocalAddress,State,OwningProcess | Format-Table
+              exit $fixtureExit
+            }
           } finally {
             Set-Content -LiteralPath $cargo -Value $cargoOriginal -Encoding utf8 -NoNewline
             Remove-Item -LiteralPath updater-fixture-only.json -Force -ErrorAction SilentlyContinue
