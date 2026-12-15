@@ -42,6 +42,13 @@ Get-ChildItem -LiteralPath .\RailForge-Windows -Filter '*.exe'
 
 Check the listed installer and open it manually when ready. If you don't have repo access, get a copy of the ZIP from Dom rather than asking for a GitHub token.
 
+## Set up ChatGPT and Sketchfab
+
+Choose **Help** in RailForge's top bar for either walkthrough:
+
+- **ChatGPT Project:** Create a project from the ChatGPT sidebar. In that project, open the three-dot menu → **Project settings**. Use **Copy project instructions** in RailForge, paste them into **Project instructions**, and save. Start a new chat in the project for each piece. See [OpenAI's Projects guide](https://help.openai.com/en/articles/10169521-projects-in-chatgpt).
+- **Sketchfab API token:** Sign in at [Sketchfab's Password settings](https://sketchfab.com/settings/password), find **API token**, and copy it to the masked field in **Model library**. Search works without a token. Download a licensed GLB on Sketchfab and return to RailForge to import it. The token is not saved, does not log you into Sketchfab downloads, and should never be pasted into ChatGPT or shared.
+
 ## Build your first piece
 
 1. Open RailForge and choose a layout. Measure your model engine and enter its actual length in millimeters as a scale reference. The engine, track and base are fixed guides and are excluded from exports.

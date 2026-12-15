@@ -432,3 +432,13 @@ dialog .concept-tabs button:not(#close) { width:auto; }
 .library-card { display:grid; grid-template-columns:68px minmax(0,1fr); gap:8px; align-items:center; border-bottom:1px solid #d5ddd8; padding:6px 0; overflow-wrap:anywhere; }
 .library-card img { width:68px; max-height:55px; object-fit:cover; border-radius:5px; }
 .library-card button { padding:4px 8px; }
+
+.help-guide ol { padding-inline-start: 1.5rem; }
+.help-guide li { margin-block: .75rem; line-height: 1.5; }
+.help-guide a { color: #145849; font-weight: 700; }
+dialog:has(.help-guide) {
+  box-sizing: border-box;
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}

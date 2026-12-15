@@ -239,7 +239,7 @@ function dialog(title, text) {
   $("title").textContent = title;
   $("content").replaceChildren();
   para(text);
-  modal.showModal();
+  if (!modal.open) modal.showModal();
 }
 function para(text) {
   let el = document.createElement("p");
@@ -274,7 +274,7 @@ If I attach a layout photo, preserve the track, perspective, and existing scener
 Favor separate, simple solid parts over hair-thin details, unsupported spans, and floating pieces. Describe printability as an estimate, not a guarantee. Finish with a short RailForge brief I can paste into its scene designer: chosen piece, style, colors, measured footprint, height, clearances, and the parts to model. Remind me to save the chosen reference image as JPG, PNG, or WebP and import it manually into RailForge. The concept image is a reference, not an STL.`,
   },
 ];
-action($("conceptHelper"), () => {
+function showConceptHelp(initial = 0) {
   dialog(
     "Make concept images in ChatGPT",
     "Save the image you like, then use Add photos or concept images in RailForge. RailForge uses the image as a reference for editable 3D scenery.",
@@ -316,8 +316,117 @@ action($("conceptHelper"), () => {
     }
   }).className = "green";
   $("content").append(feedback);
+  select(initial);
+}
+action($("conceptHelper"), () => showConceptHelp());
+const setupGuides = [
+  {
+    label: "ChatGPT Project",
+    intro: "Set up once, then reuse it for each piece of scenery.",
+    steps: [
+      "Open ChatGPT in your browser and sign in. In the sidebar, choose New project and name it “RailForge Scenery.”",
+      "Open the project. Choose the three dots in the upper-right corner, then Project settings.",
+      "Use Copy project instructions below. Paste the text into Project instructions and save. This applies only to this project, not your whole ChatGPT account.",
+      "Start a new chat inside the project. Use Get ChatGPT prompts in RailForge for the One-design prompt. Fill in your scale, measured width, depth, height and track clearance. Attach a layout photo if you have one.",
+      "Ask ChatGPT for concept images and save the one you like as JPG, PNG or WebP. Back in RailForge, choose Add photos or concept images. Paste the design brief in the Scene designer, use Continue with ChatGPT if needed, and choose 3 new ideas.",
+      "Pick and edit a scene, save the RailForge project, then Export parts. Open an STL in your slicer using millimeters and check fit before printing. The concept image is a reference, not a printable model.",
+    ],
+    link: "https://chatgpt.com/",
+    target: "chatgpt",
+    linkLabel: "Open ChatGPT",
+  },
+  {
+    label: "Sketchfab API token",
+    intro: "A token is optional. You can search downloadable models in RailForge without one.",
+    steps: [
+      "Open Sketchfab settings using the link below. Sign in to your own Sketchfab account if prompted. You can also get there from your profile menu: My Settings → Password.",
+      "Find the API token section and copy the token, not your account password. Paste it only into the masked field in RailForge, never in ChatGPT, a screenshot, or a message.",
+      "In RailForge desktop, open Model library. Paste it into Sketchfab API token (optional). Enter “pine tree” and select Search Sketchfab. The token is not saved and is cleared when you close the library.",
+      "Choose Preview / download on a result to open its Sketchfab page. Check the license and sign in there to download a GLB if available. The token does not sign you in for downloads.",
+      "Return to RailForge and choose Import downloaded GLB on that result to keep the source and credit. Select your file, set the height and check fit using Layout profile. If the mesh can't be used as a printable solid, try another model or choose Use as design inspiration. Check the STL in your slicer before printing.",
+    ],
+    link: "https://sketchfab.com/settings/password",
+    target: "sketchfab",
+    linkLabel: "Open Sketchfab token settings",
+  },
+];
+function copyFromHelp(text, feedback) {
+  return async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      feedback.textContent = "Copied to clipboard.";
+    } catch {
+      const fallback = feedback.nextElementSibling ?? document.createElement("textarea");
+      fallback.className = "concept-prompt";
+      fallback.setAttribute("aria-label", "Project instructions to copy");
+      fallback.readOnly = true;
+      fallback.value = text;
+      feedback.after(fallback);
+      fallback.focus();
+      fallback.select();
+      feedback.textContent = "Text selected. Press Ctrl+C or Command+C to copy.";
+    }
+  };
+}
+function showSetupHelp() {
+  dialog("RailForge Help", "Follow either walkthrough at your own pace. The sample editor works without either account.");
+  const host = $("content");
+  const choices = document.createElement("div");
+  choices.className = "concept-tabs";
+  const body = document.createElement("section");
+  body.className = "help-guide";
+  host.append(choices, body);
+  const tabs = setupGuides.map(({label}, i) => {
+    const tab = document.createElement("button");
+    tab.textContent = label;
+    choices.append(tab);
+    action(tab, () => select(i));
+    return tab;
+  });
+  function select(i) {
+    tabs.forEach((tab, j) => tab.setAttribute("aria-pressed", String(i === j)));
+    body.replaceChildren();
+    const guide = setupGuides[i];
+    const intro = document.createElement("p");
+    intro.textContent = guide.intro;
+    const list = document.createElement("ol");
+    for (const step of guide.steps) {
+      const item = document.createElement("li");
+      item.textContent = step;
+      list.append(item);
+    }
+    body.append(intro, list);
+    const link = document.createElement("a");
+    link.href = guide.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = guide.linkLabel + " ↗";
+    if (native) link.addEventListener("click", async (event) => {
+      event.preventDefault();
+      try { await call("help_link", {topic: guide.target}); }
+      catch { toast("Could not open the browser. Go to " + guide.link); }
+    });
+    body.append(link);
+    const feedback = document.createElement("p");
+    feedback.setAttribute("role", "status");
+    function addButton(label, handler, primary = false) {
+      const btn = document.createElement("button");
+      btn.textContent = label;
+      if (primary) btn.className = "green";
+      body.append(btn);
+      action(btn, handler);
+    }
+    if (i === 0) {
+      addButton("Copy project instructions", copyFromHelp(conceptTemplates[1].text, feedback), true);
+      addButton("View the instructions and prompts", () => showConceptHelp(1));
+    } else {
+      addButton("Go to Model library", () => $("modelLibrary").click(), true);
+    }
+    body.append(feedback);
+  }
   select(0);
-});
+}
+action($("help"), showSetupHelp);
 action($("close"), () => modal.close());
 action($("upload"), () => $("photos").click());
 $("photos").onchange = async (e) => {

@@ -246,6 +246,15 @@ fn work(app: tauri::AppHandle, op: &str, data: Value) -> Result<String, Error> {
         "login" => login(app),
         "generate" => generate(data),
         "sketchfab_search" => sketchfab_search(&data),
+        "help_link" => {
+            let url = match data["topic"].as_str() {
+                Some("chatgpt") => "https://chatgpt.com/",
+                Some("sketchfab") => "https://sketchfab.com/settings/password",
+                _ => return Err("Unknown help link.".into()),
+            };
+            open::that(url)?;
+            Ok(String::new())
+        }
         "sketchfab_open" => {
             let uid = data["uid"].as_str().filter(|uid| valid_model_uid(uid))
                 .ok_or("Invalid Sketchfab model ID.")?;
