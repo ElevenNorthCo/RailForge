@@ -49,6 +49,38 @@ async function until(predicate, ms, reason) {
   }
   throw Error(reason);
 }
+const cdpUrl = "http://127.0.0.1:19237";
+function isAppPage(url) {
+  return /^https?:\/\/tauri\.localhost(?=\/|$)|^tauri:\/\/localhost(?=\/|$)/i.test(url);
+}
+async function connectToApp(reason, alive = () => {}) {
+  await until(async () => {
+    alive();
+    try {
+      const res = await fetch(cdpUrl + "/json/list", {signal:AbortSignal.timeout(2000)});
+      if (!res.ok) return false;
+      const targets = await res.json();
+      return targets.some(t => t.type === "page" && isAppPage(t.url));
+    } catch { return false; }
+  }, 60000, reason);
+  const connection = await chromium.connectOverCDP(cdpUrl, {timeout:15000});
+  try {
+    const page = await (async () => {
+      let match;
+      await until(async () => {
+        match = connection.contexts().flatMap(c => c.pages()).find(p => isAppPage(p.url()));
+        return Boolean(match);
+      }, 15000, "CDP did not attach to the RailForge app page.");
+      return match;
+    })();
+    await page.locator("#project").waitFor({state:"attached",timeout:20000});
+    await page.locator("#launchScreen").waitFor({state:"hidden",timeout:30000});
+    return {connection, page};
+  } catch (error) {
+    await connection.close().catch(() => {});
+    throw error;
+  }
+}
 async function releaseVersion() {
   const escaped = exe.replaceAll("'", "''");
   const p = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
@@ -72,20 +104,19 @@ try {
   child.once("error", e => { launchError = e; });
   child.once("exit", (code, signal) => { exited = {code, signal}; });
   console.log("Started installed fixture, pid:", child.pid);
+  let page;
   try {
-    await until(async () => {
+    const opened = await connectToApp("WebView2 did not expose the RailForge app page", () => {
       if (launchError) throw launchError;
       if (exited) throw Error("Installed fixture exited before opening WebView2: " + JSON.stringify(exited));
-      try { return (await fetch("http://127.0.0.1:19237/json/version", {signal:AbortSignal.timeout(2000)})).ok; }
-      catch { return false; }
-    }, 45000, "Installed fixture remained running but WebView2 did not expose the local debug endpoint");
+    });
+    browser = opened.connection;
+    page = opened.page;
   } catch (error) {
     if (browserOutput) console.error(browserOutput);
     throw error;
   }
-  browser = await chromium.connectOverCDP("http://127.0.0.1:19237");
-  const page = browser.contexts()[0].pages()[0];
-  await page.locator("#launchScreen").waitFor({state:"hidden",timeout:30000});
+  console.log("Passed: connected to installed RailForge WebView.");
   await page.locator("#project").setInputFiles(savedProject);
   await until(async () => (await page.locator("#name").innerText()) === marker, 6000,
     "Baseline did not open the existing project.");
@@ -117,14 +148,9 @@ try {
   });
   // NSIS relaunch of the replacement inherits the fixture WebView2 environment.
   // Leaving the feed closed proves the new process can launch and reopen offline.
-  await until(async () => {
-    try { return (await fetch("http://127.0.0.1:19237/json/version")).ok; }
-    catch { return false; }
-  }, 35000, "Updated application did not relaunch");
-  const updated = await chromium.connectOverCDP("http://127.0.0.1:19237");
-  browser = updated;
-  const updatedPage = updated.contexts()[0].pages()[0];
-  await updatedPage.locator("#launchScreen").waitFor({state:"hidden",timeout:30000});
+  const replacement = await connectToApp("Updated RailForge did not reopen its app page");
+  browser = replacement.connection;
+  const updatedPage = replacement.page;
   await updatedPage.locator("#project").setInputFiles(savedProject);
   await until(async () => (await updatedPage.locator("#name").innerText()) === marker, 6000,
     "Updated application could not reopen the project offline");
