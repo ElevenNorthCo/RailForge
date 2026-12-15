@@ -163,7 +163,15 @@ export function setupModelStudio({native,call,save,profile,setProfile,addPart,lo
     el("Pending").hidden=!pending;
     el("Pending").replaceChildren();
     if(!pending)return;
-    el("Pending").append(document.createTextNode("Waiting for the GLB from "+pending.name+". Pick or drop its matching file. "),btn("Clear source",()=>{pending=null;renderPending();}));
+    const title=document.createElement("strong"), instructions=document.createElement("span"), controls=document.createElement("span");
+    title.textContent="Waiting for the GLB from "+pending.name;
+    instructions.textContent="Download the GLB on Sketchfab. Back here, drag the .glb from Downloads into the viewer or choose it below. If Sketchfab gives you a ZIP, extract it first.";
+    const browse=btn("Choose downloaded GLB",()=>el("File").click());
+    browse.className="green";
+    controls.className="studio-buttons";
+    controls.append(browse,btn("Open download page again",()=>call("sketchfab_open",{uid:pending.uid})),btn("Cancel import",()=>{pending=null;renderPending();}));
+    el("Pending").append(title,instructions,controls);
+    browse.focus({preventScroll:true});
   }
   async function load(file) {
     if (!file) return;
@@ -274,6 +282,7 @@ export function setupModelStudio({native,call,save,profile,setProfile,addPart,lo
     : item.name + " | local asset; user confirmed permission.";
   async function exportModels(items, title) {
     if (!items.length) throw Error("This collection is empty.");
+    items = structuredClone(items);
     const files={}, notes=["RailForge model export",title,"Millimeters. Check frame clearance, supports, layer previews and printer fit with your slicer.","A passing mesh check does not guarantee a successful print.",""];
     for(const [i,item] of items.entries()){
       const {part,dims}=asPart(item);

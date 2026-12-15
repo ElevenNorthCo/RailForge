@@ -513,3 +513,6 @@ body.in-studio header #name, body.in-studio header #openFile, body.in-studio hea
 @keyframes launch-progress { from { transform:translateX(-72%); } to { transform:translateX(202%); } }
 @media (max-width:680px) { .launch-shade { background:linear-gradient(95deg,#061510e8,#10302655),linear-gradient(0deg,#071713be,transparent 60%); } }
 @media (prefers-reduced-motion:reduce) { #launchScreen.launch-ready { transition:none; } .launch-meter span { animation:none; } }
+#studioPending { display:grid; gap:5px; padding:9px 11px; margin:6px 0; background:#e4edd4; border:1px solid #8fa981; border-radius:7px; }
+#studioPending strong { font-size:13px; display:block; }
+#studioPending .studio-buttons { margin:2px 0 0; }

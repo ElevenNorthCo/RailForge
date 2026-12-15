@@ -95,6 +95,9 @@ try {
   await page.getByText("Fixture pine",{exact:true}).waitFor();
   await page.locator(".studio-result").first().dragTo(page.locator("#studioViewport"));
   await wait("#studioPending","Waiting for the GLB");
+  const picker = page.waitForEvent("filechooser");
+  await btn("Choose downloaded GLB").click();
+  assert(await picker);
   await file.setInputFiles({name:"tree.glb",mimeType:"model/gltf-binary",buffer:glb(new BoxGeometry(1,2,1))});
   await wait("#studioModelName","Fixture pine");
   await wait("#studioLog","Scale this to your 1:160 layout?");
