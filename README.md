@@ -6,28 +6,27 @@
 
 Start with a sample, set the scale of your layout, then move, resize, or add pieces in the 3D view. Save an editable project or export a ZIP of STL parts, dimensions, and preview images for your slicer. Manual editing and sample exports don't require an account.
 
-## Get RailForge
+## Install or update RailForge
 
-- **Windows x64:** Get the ZIP from [Releases](https://github.com/ElevenNorthCo/RailForge/releases) if a release is available. Otherwise, sign in to GitHub and download `RailForge-Windows-x64` from a successful Windows job under [Desktop builds](https://github.com/ElevenNorthCo/RailForge/actions/workflows/desktop.yml). Extract the ZIP and open the setup file in the `nsis` folder.
-- **Intel Mac:** If available for the same version, the `RailForge-Mac-Intel` build contains a DMG. Check the individual build result. There is no Windows ARM installer or dedicated Apple Silicon package from the current workflow.
+**Windows x64:** On the [RailForge Releases page](https://github.com/ElevenNorthCo/RailForge/releases), open the newest release that lists a Windows `-setup.exe` under **Assets**. Download that installer (not “Source code”) and open it. You don't need Git, Terminal, or a GitHub account to download a public release. If there is no Windows installer listed, the public Windows download isn't ready.
 
-These are early, unsigned builds. Keep your operating system's security checks enabled and only open downloads from this repository that you were expecting. GitHub Actions downloads require a GitHub sign-in and may expire.
+To update, save any open projects, quit RailForge, then download and run the newer installer. Current preview builds are unsigned; check that the download is from the official release above and keep Windows security checks enabled.
 
-### Windows PowerShell
+**Intel Mac:** Use an Intel `.dmg` if listed under the release's Assets, or [build from source](#build-from-source). There is no Windows ARM or dedicated Apple Silicon installer in the current workflow.
 
-For a **direct HTTPS release ZIP URL**, this downloads and extracts the installer without running it. A GitHub Actions artifact page isn't a direct ZIP URL; for that route, use GitHub in your browser.
+### Get notified when an update is ready
 
-```powershell
-$url = Read-Host 'Paste the direct RailForge release ZIP URL'
-$zip = Join-Path $env:TEMP ('RailForge-' + [guid]::NewGuid() + '.zip')
-$folder = Join-Path $env:TEMP ('RailForge-' + [guid]::NewGuid())
-curl.exe --fail --location --proto '=https' --proto-redir '=https' --output $zip -- $url
-if ($LASTEXITCODE -ne 0) { throw 'Download failed. Use a direct HTTPS ZIP link.' }
-Expand-Archive -LiteralPath $zip -DestinationPath $folder -ErrorAction Stop
-Get-ChildItem -LiteralPath $folder -Recurse -Filter '*setup.exe'
-```
+1. Sign in to GitHub and open the [RailForge repository](https://github.com/ElevenNorthCo/RailForge).
+2. Select **Watch → Custom → Releases → Apply**. Leave the other categories unchecked if you only want update notices.
+3. For email alerts, enable email for watched activity in [GitHub notification settings](https://github.com/settings/notifications).
 
-Open the listed installer manually when you're ready.
+You'll get updates when a release is published, not on every code change. RailForge doesn't install updates by itself.
+
+### Release checklist for maintainers
+
+- Bump the app version for each new installer. Include a short plain-language changelog that says what's fixed and list any known limitations.
+- Wait for a successful Windows build from the exact release commit. Verify the installer and include a SHA-256 checksum and applicable third-party notices before publishing.
+- Attach the Windows `-setup.exe` directly to the GitHub Release, then verify the download while signed out. GitHub Actions artifacts are for development testing, not the public install link.
 
 ## Set up ChatGPT and Sketchfab
 
